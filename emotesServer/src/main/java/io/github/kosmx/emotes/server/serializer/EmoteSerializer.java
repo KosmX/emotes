@@ -5,8 +5,8 @@ import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.objects.SongPacket;
 import io.github.kosmx.emotes.common.opus.OpusSound;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
+import org.redlance.platformtools.webp.decoder.DecodedImage;
 
 import java.io.File;
 import java.io.IOException;
@@ -64,10 +64,10 @@ public class EmoteSerializer {
             Path icon = file.getParent().resolve(baseFileName + ".png");
             if (Files.isRegularFile(icon)) {
                 try (InputStream iconStream = Files.newInputStream(icon)) {
-                    final ByteBuffer byteBuffer = MathHelper.readFromIStream(iconStream);
+                    final DecodedImage image = DecodedImage.fromPng(iconStream);
 
                     for (Animation emote : emotes.values()) { // Avoid lambda
-                        emote.data().put("iconData", byteBuffer);
+                        emote.data().put("iconData", image);
                     }
                 } catch (Throwable th) {
                     CommonData.LOGGER.warn("Error while reading icon: {}", icon.getFileName(), th);

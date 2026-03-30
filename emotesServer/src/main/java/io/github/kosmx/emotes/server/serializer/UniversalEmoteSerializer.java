@@ -5,7 +5,6 @@ import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.EmotePacket;
 import io.github.kosmx.emotes.common.network.objects.SongPacket;
 import io.github.kosmx.emotes.common.opus.OpusSound;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
 import io.github.kosmx.emotes.server.config.Serializer;
 import io.github.kosmx.emotes.server.serializer.type.*;
@@ -13,6 +12,7 @@ import io.github.kosmx.emotes.server.serializer.type.*;
 import io.github.kosmx.emotes.server.services.InstanceService;
 import org.jetbrains.annotations.Nullable;
 import org.redlance.common.services.ServiceUtils;
+import org.redlance.platformtools.webp.decoder.DecodedImage;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -156,7 +156,7 @@ public class UniversalEmoteSerializer {
 
                 InputStream iconStream = UniversalEmoteSerializer.class.getClassLoader().getResourceAsStream("assets/" + CommonData.MOD_ID + "/emotes/" + name + ".png");
                 if (iconStream != null) {
-                    emote.data().put("iconData", MathHelper.readFromIStream(iconStream));
+                    emote.data().put("iconData", DecodedImage.fromPng(iconStream));
                     iconStream.close();
                 }
 
