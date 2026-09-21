@@ -3,6 +3,8 @@ from pathlib import Path
 import base64
 import tempfile
 import os
+RIG_VERSION = "2.1"
+
 rig_object = bpy.context.active_object
 action = rig_object.animation_data.action
 scene = bpy.context.scene
@@ -34,25 +36,27 @@ bpy.data.actions.remove(work_action)
 
 emote_save_folder = action.emote.emote_save_path
 
-print("Rendering icon...")
-scene.frame_set(preview_frame)
-bpy.ops.render.render()
+if action.emote.make_icon:
+    print("Rendering icon...")
+    scene.frame_set(preview_frame)
+    bpy.ops.render.render()
 
+    image = bpy.data.images["Render Result"]
 
-image = bpy.data.images["Render Result"]
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+        path = tmp.name
 
-with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-    path = tmp.name
+    try:
+        image.save_render(path)
 
-try:
-    image.save_render(path)
+        with open(path, "rb") as f:
+            image_base64 = base64.b64encode(f.read()).decode("ascii")
+    finally:
+        os.remove(path)
 
-    with open(path, "rb") as f:
-        image_base64 = base64.b64encode(f.read()).decode("ascii")
-finally:
-    os.remove(path)
+    emote["animations"][action.name]["player_animation_library"]["iconData"] = image_base64
 
-emote["animations"][action.name]["player_animation_library"]["iconData"] = image_base64 
+emote["animations"][action.name]["player_animation_library"]["blender_rig_version"] = RIG_VERSION
 
 print("Saving json...")
 with open(str(emote_save_folder + "/" + action.name + ".json"), 'w', encoding="utf-8") as e:

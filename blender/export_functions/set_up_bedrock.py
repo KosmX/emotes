@@ -69,9 +69,11 @@ def fcurves_to_mode_dict(fcurves, is_bend=False):
                 ]
             }
         else:
+            if maps[0].get(frame, "pal.disabled") == "pal.disabled": continue
+            
             result[time] = {
                 "vector": [
-                    maps[0].get(frame, "pal.disabled"), 
+                    maps[0].get(frame), 
                     "pal.disabled", 
                     "pal.disabled"
                 ]
@@ -331,7 +333,7 @@ def create_emote(rig_object, export_bones, animation_data):
     if loop is True:
         emote["animations"][action.name]["loopTick"] = round((loop_return_frame-export_frame_start)/framerate, 3)
     emote["animations"][action.name]["player_animation_library"] = {
-                    "name": action.emote.name,
+                    "name": action.emote.name if action.emote.name != "" else action.name,
                     "author": action.emote.author,
                     "description": action.emote.description,
                     "bages": badges

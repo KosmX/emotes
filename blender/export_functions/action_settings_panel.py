@@ -85,6 +85,24 @@ class ActionMetadata(PropertyGroup):
         description="Directory to save the emote"
     )
 
+    make_icon: BoolProperty(
+        name="Make Icon",
+        default=True,
+        description="Render the current frame and embed it as the emote's icon"
+    )
+
+    has_saved_frame_range: BoolProperty(
+        default=False,
+    )
+
+    saved_frame_start: IntProperty(
+        default=0,
+    )
+
+    saved_frame_end: IntProperty(
+        default=0,
+    )
+
 
 # ------------------------------------------------------------
 # UI
@@ -139,9 +157,10 @@ def draw_emote_settings(self, context):
     
     layout.prop(data, "baking_error_threshold")
     layout.prop(data, "value_precision")
-    
+    layout.prop(data, "make_icon")
+
     layout.separator()
-    
+
     layout.prop(data, "emote_save_path")
     layout.operator("action.export_animation", icon='EXPORT')
 
@@ -219,6 +238,48 @@ class ACTION_OT_remove_pivot_bone(bpy.types.Operator):
         action.emote.pivot_bones.remove(self.index)
         return {'FINISHED'}
 # ------------------------------------------------------------
+# Per-action scene frame range tracking
+# ------------------------------------------------------------
+
+_last_action_per_object = {}
+
+def _track_action_frame_range(scene):
+    try:
+        view_layer = bpy.context.view_layer
+    except AttributeError:
+        return
+    if view_layer is None:
+        return
+
+    obj = view_layer.objects.active
+    if obj is None or obj.animation_data is None:
+        return
+
+    action = obj.animation_data.action
+
+    if obj.name not in _last_action_per_object:
+        _last_action_per_object[obj.name] = action
+        return
+
+    prev_action = _last_action_per_object[obj.name]
+    if prev_action is action:
+        return
+
+    if prev_action is not None:
+        try:
+            prev_action.emote.saved_frame_start = scene.frame_start
+            prev_action.emote.saved_frame_end = scene.frame_end
+            prev_action.emote.has_saved_frame_range = True
+        except ReferenceError:
+            pass
+
+    if action is not None and action.emote.has_saved_frame_range:
+        scene.frame_start = action.emote.saved_frame_start
+        scene.frame_end = action.emote.saved_frame_end
+
+    _last_action_per_object[obj.name] = action
+
+# ------------------------------------------------------------
 # Registration
 # ------------------------------------------------------------
 
@@ -243,9 +304,12 @@ def register():
         type=ActionMetadata
     )
     DOPESHEET_PT_action.append(draw_emote_settings)
+    bpy.app.handlers.depsgraph_update_post.append(_track_action_frame_range)
 
 
 def unregister():
+    bpy.app.handlers.depsgraph_update_post.remove(_track_action_frame_range)
+    _last_action_per_object.clear()
     DOPESHEET_PT_action.remove(draw_emote_settings)
     del bpy.types.Action.emote
 
