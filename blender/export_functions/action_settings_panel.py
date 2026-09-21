@@ -1,5 +1,11 @@
+"""Per-action emote metadata: badges, pivot bones, export settings, and the export button.
+
+Appended to Blender's built-in Dopesheet > Action Editor sidebar. The metadata is stored
+on `bpy.types.Action.emote` so it travels with the action itself.
+"""
+
 import bpy
-from bpy.types import Panel, PropertyGroup
+from bpy.types import PropertyGroup
 from bpy.props import (
     StringProperty,
     FloatProperty,
@@ -11,6 +17,7 @@ from bpy.props import (
 )
 from bl_ui.space_dopesheet import DOPESHEET_PT_action
 from pathlib import Path
+
 
 class ActionBadge(PropertyGroup):
     text: StringProperty(
@@ -26,20 +33,23 @@ class ActionBadge(PropertyGroup):
         max=1.0,
         default=(1.0, 1.0, 1.0),
     )
+
+
 class PivotBone(PropertyGroup):
     name: StringProperty(
         name="",
         description="Custom pivot bone name, the same as the name of the bone you created"
     )
 
+
 class ActionMetadata(PropertyGroup):
-    
+
     hold_on_last_frame: BoolProperty(
         name="Hold on last frame",
         default=False,
-        description = "Keep the animation on the last frame after it was played"
+        description="Keep the animation on the last frame after it was played"
     )
-    
+
     name: StringProperty(
         name="Name",
         default="Name"
@@ -54,11 +64,11 @@ class ActionMetadata(PropertyGroup):
         name="Author",
         default="Author"
     )
-    
+
     badges: CollectionProperty(
         type=ActionBadge
     )
-    
+
     pivot_bones: CollectionProperty(
         type=PivotBone
     )
@@ -108,12 +118,22 @@ class ActionMetadata(PropertyGroup):
 # UI
 # ------------------------------------------------------------
 
-def draw_emote_settings(self, context):
-    layout = self.layout
+def _active_action(context):
+    """Return the active object's active action, or None if there isn't one."""
+    obj = context.object
+    if obj is None or obj.animation_data is None:
+        return None
+    return obj.animation_data.action
 
-    action = context.object.animation_data.action
+
+def draw_emote_settings(self, context):
+    action = _active_action(context)
+    if action is None:
+        return
+
+    layout = self.layout
     data = action.emote
-    
+
     if action.use_cyclic:
         layout.prop(data, "hold_on_last_frame")
         layout.separator()
@@ -121,40 +141,40 @@ def draw_emote_settings(self, context):
     layout.prop(data, "name")
     layout.prop(data, "description")
     layout.prop(data, "author")
-    
+
     box = layout.box()
     row = box.row()
-    
+
     row.label(text="Badges")
     row.operator("action.add_badge", text="", icon='ADD')
 
     for i, badge in enumerate(data.badges):
-        
+
         badge_box = box.box()
         row = badge_box.row()
         row.prop(badge, "text")
         row.prop(badge, "color")
         op = row.operator("action.remove_badge", text="", icon='X')
         op.index = i
-    
+
     layout.separator()
-    
+
     layout.label(text="Export")
-    
+
     box = layout.box()
     row = box.row()
-    
+
     row.label(text="Pivot Bones")
     row.operator("action.add_pivot_bone", text="", icon='ADD')
 
     for i, pivot_bone in enumerate(data.pivot_bones):
-        
+
         pivot_bone_box = box.box()
         row = pivot_bone_box.row()
         row.prop(pivot_bone, "name")
         op = row.operator("action.remove_pivot_bone", text="", icon='X')
         op.index = i
-    
+
     layout.prop(data, "baking_error_threshold")
     layout.prop(data, "value_precision")
     layout.prop(data, "make_icon")
@@ -164,31 +184,38 @@ def draw_emote_settings(self, context):
     layout.prop(data, "emote_save_path")
     layout.operator("action.export_animation", icon='EXPORT')
 
-class ACTION_OT_add_badge(bpy.types.Operator):
+
+class _ActiveActionOperator(bpy.types.Operator):
+    """Shared `poll` for operators that require an active action to do anything."""
+
+    @classmethod
+    def poll(cls, context):
+        return _active_action(context) is not None
+
+
+class ACTION_OT_add_badge(_ActiveActionOperator):
     bl_idname = "action.add_badge"
     bl_label = "Add Badge"
 
     def execute(self, context):
-        action = context.object.animation_data.action
-        badge = action.emote.badges.add()
-
+        badge = _active_action(context).emote.badges.add()
         badge.text = ""
         badge.color = (1.0, 1.0, 1.0)
-
         return {'FINISHED'}
-    
-class ACTION_OT_remove_badge(bpy.types.Operator):
+
+
+class ACTION_OT_remove_badge(_ActiveActionOperator):
     bl_idname = "action.remove_badge"
     bl_label = "Remove Badge"
 
     index: IntProperty()
 
     def execute(self, context):
-        action = context.object.animation_data.action
-        action.emote.badges.remove(self.index)
+        _active_action(context).emote.badges.remove(self.index)
         return {'FINISHED'}
 
-class ACTION_OT_export(bpy.types.Operator):
+
+class ACTION_OT_export(_ActiveActionOperator):
     bl_idname = "action.export_animation"
     bl_label = "Export"
     bl_description = "Exports the current action as an emote"
@@ -205,7 +232,7 @@ class ACTION_OT_export(bpy.types.Operator):
 
         with context.temp_override(**override):
             bpy.ops.text.run_script()
-        
+
         self.report({'INFO'}, "Export finished")
 
         context.window_manager.popup_menu(
@@ -215,33 +242,38 @@ class ACTION_OT_export(bpy.types.Operator):
         )
 
         return {'FINISHED'}
-class ACTION_OT_add_pivot_bone(bpy.types.Operator):
+
+
+class ACTION_OT_add_pivot_bone(_ActiveActionOperator):
     bl_idname = "action.add_pivot_bone"
     bl_label = "Add Pivot Bone"
 
     def execute(self, context):
-        action = context.object.animation_data.action
-        pivot_bone = action.emote.pivot_bones.add()
-
-        pivot_bone.bone_name = ""
-
+        _active_action(context).emote.pivot_bones.add()
         return {'FINISHED'}
-    
-class ACTION_OT_remove_pivot_bone(bpy.types.Operator):
+
+
+class ACTION_OT_remove_pivot_bone(_ActiveActionOperator):
     bl_idname = "action.remove_pivot_bone"
     bl_label = "Remove Pivot Bone"
 
     index: IntProperty()
 
     def execute(self, context):
-        action = context.object.animation_data.action
-        action.emote.pivot_bones.remove(self.index)
+        _active_action(context).emote.pivot_bones.remove(self.index)
         return {'FINISHED'}
+
+
 # ------------------------------------------------------------
 # Per-action scene frame range tracking
+#
+# The action editor doesn't remember a per-action preview frame range on its own, so
+# this handler saves the scene's frame range onto the action being left, and restores
+# it from the action being entered, whenever the active action changes.
 # ------------------------------------------------------------
 
 _last_action_per_object = {}
+
 
 def _track_action_frame_range(scene):
     try:
@@ -279,6 +311,7 @@ def _track_action_frame_range(scene):
 
     _last_action_per_object[obj.name] = action
 
+
 # ------------------------------------------------------------
 # Registration
 # ------------------------------------------------------------
@@ -288,7 +321,6 @@ classes = (
     ActionBadge,
     ActionMetadata,
     ACTION_OT_export,
-#    DOPESHEET_PT_emote,
     ACTION_OT_add_badge,
     ACTION_OT_remove_badge,
     ACTION_OT_add_pivot_bone,
