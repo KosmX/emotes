@@ -1,6 +1,9 @@
 """Converts merged animation F-Curves into a Bedrock/GeckoLib emote JSON structure."""
 
 import math
+import os
+import time
+import uuid
 
 import bpy
 from mathutils import Vector
@@ -11,6 +14,18 @@ DEFAULT_BONES = [
     "right_arm_bend", "right_leg_bend", "torso_bend", "right_item",
     "left_item", "cape", "cape_bend",
 ]
+
+
+def uuid7():
+    """Generate a random RFC 9562 UUID version 7 (uuid.uuid7 needs Python 3.14+)."""
+    rand = os.urandom(10)
+    uuid_bytes = (
+        int(time.time() * 1000).to_bytes(6, "big")
+        + bytes([0x70 | (rand[0] & 0x0F), rand[1]])
+        + bytes([0x80 | (rand[2] & 0x3F)])
+        + rand[3:10]
+    )
+    return str(uuid.UUID(bytes=uuid_bytes))
 
 
 def rgb_to_hex(color):
@@ -346,6 +361,7 @@ def create_emote(rig_object, export_bones, animation_data):
         "author": action.emote.author,
         "description": action.emote.description,
         "bages": badges,
+        "uuid": uuid7(),
     }
     emote["animations"][action.name]["bones"] = {}
 
