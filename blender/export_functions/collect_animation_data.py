@@ -1,9 +1,4 @@
-"""Bakes the active object's action into per-bone F-Curves ready for Bedrock export.
-
-The baked (constant frame-step) curves are fitted back into Bezier segments and merged
-into a copy of the original hand-keyed action, so exported keyframes stay sparse wherever
-the hand-keyed curve already matches the baked result.
-"""
+"""Bakes the active object's action into per-bone F-Curves ready for Bedrock export."""
 
 from contextlib import contextmanager
 
@@ -13,7 +8,6 @@ from mathutils import Vector
 
 PAL_TMP_SUFFIX = "_pal_export_tmp"
 
-# Blender F-Curve property name -> Bedrock animation channel name.
 CHANNEL_KEY_BY_PROPERTY = {
     "location": "position",
     "rotation_euler": "rotation",
@@ -22,8 +16,7 @@ CHANNEL_KEY_BY_PROPERTY = {
 
 
 # ------------------------------------------------------------
-# Bezier curve fitting (least-squares fit of baked samples, in the
-# style of the Graphics Gems "FitCurves" algorithm)
+# Bezier curve fitting
 # ------------------------------------------------------------
 
 def _normalize(v):
@@ -136,9 +129,7 @@ def _fit_curve(points, error):
 
 
 def baked_curve_to_bezier(obj, action_name=None, error_threshold=0.01):
-    """Replace every baked (one-keyframe-per-frame) F-Curve on `action_name` with a
-    fitted Bezier curve accurate to within `error_threshold`.
-    """
+    """Replace every baked F-Curve on `action_name` with a fitted Bezier curve."""
     if obj.animation_data is None:
         raise ValueError("Object has no animation data")
 
@@ -190,17 +181,7 @@ def baked_curve_to_bezier(obj, action_name=None, error_threshold=0.01):
 # ------------------------------------------------------------
 
 def _insert_segment(base_fcurve, baked_fcurve, start, end):
-    """Replace base_fcurve's keyframes in [start, end] with baked_fcurve's keyframes there.
-
-    Any hand-keyed keyframe still inside that range (most commonly one sitting on a
-    subframe, which will rarely land exactly on one of the baked curve's whole-frame
-    samples) has to be removed first - otherwise it stays behind right next to a new
-    baked keyframe a fraction of a frame away, and the two independent, unrelated
-    Bezier handles produce a visible spike/wobble instead of a clean replacement.
-    """
-    # Removing a keyframe reindexes/reallocates the collection, which invalidates any
-    # other Keyframe handles fetched beforehand - so each one has to be looked up fresh,
-    # right before it's removed, walking backwards so already-visited indices don't shift.
+    """Replace base_fcurve's keyframes in [start, end] with baked_fcurve's keyframes there."""
     keyframe_points = base_fcurve.keyframe_points
     for i in reversed(range(len(keyframe_points))):
         kp = keyframe_points[i]
@@ -221,9 +202,6 @@ def _insert_segment(base_fcurve, baked_fcurve, start, end):
 def merge_fcurves(base_fcurve, baked_fcurve, threshold=1e-3):
     """Copy baked keyframes into `base_fcurve` wherever `baked_fcurve` diverges from it by
     more than `threshold`, leaving the rest of the hand-keyed curve untouched.
-
-    This keeps procedural/driver-influenced motion (which only shows up in the baked
-    curve) while preserving the original, sparser hand-keyed curve everywhere else.
     """
     if base_fcurve is None or baked_fcurve is None:
         return
@@ -264,11 +242,6 @@ def merge_fcurves(base_fcurve, baked_fcurve, threshold=1e-3):
 
 # ------------------------------------------------------------
 # Scene/object state helpers
-#
-# The baking step below has to temporarily reveal every bone collection, select
-# only the rig, and switch through EDIT/POSE/OBJECT mode. Each helper here saves
-# the relevant state on entry and puts it back on exit, so `collect_animation_data`
-# never has to leave the scene in a different state than it found it.
 # ------------------------------------------------------------
 
 @contextmanager
@@ -328,11 +301,7 @@ def _find_matching_slot(action, reference_slot):
 
 
 def _collect_bone_fcurves(fcurves, pose_bone_names, export_bones, resolve_bone_name, warn_missing):
-    """Look up the position/rotation/scale F-Curves for each exported bone.
-
-    `resolve_bone_name` maps an export bone name to the pose bone whose F-Curves should
-    actually be read (used to substitute in "_vanilla" bones for vanilla-style rigs).
-    """
+    """Look up the position/rotation/scale F-Curves for each exported bone."""
     collected = {}
     for bone in export_bones:
         if bone not in pose_bone_names:
@@ -358,10 +327,8 @@ def _collect_bone_fcurves(fcurves, pose_bone_names, export_bones, resolve_bone_n
 def collect_animation_data(rig_object, export_bones):
     """Bake `rig_object`'s active action and merge it with the hand-keyed curves.
 
-    Returns `(animation_data, work_action)`, where `animation_data` maps each exported
-    bone to its position/rotation/scale F-Curves (on `work_action`, a temporary copy of
-    the original action) and `work_action` is the caller's responsibility to remove once
-    it is done reading from it.
+    Returns `(animation_data, work_action)`; the caller is responsible for removing
+    `work_action` once it is done reading from it.
     """
     scene = bpy.context.scene
     is_vanilla = rig_object.pose.bones["settings"]["vanilla"]

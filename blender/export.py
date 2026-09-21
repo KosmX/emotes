@@ -1,8 +1,4 @@
-"""Exports the active object's active action as a Bedrock/GeckoLib emote JSON.
-
-Run via the "Export" button in the Action Editor (see action_settings_panel.py), which
-executes this text block with `bpy.ops.text.run_script()`.
-"""
+"""Exports the active object's active action as a Bedrock/GeckoLib emote JSON."""
 
 import base64
 import json
@@ -14,8 +10,6 @@ import bpy
 
 RIG_VERSION = "2.2"
 
-# From what bones to read the animation. Pivot bones added by the artist (see
-# action.emote.pivot_bones) are appended to this list below.
 EXPORT_BONES = [
     "body", "body_control",
     "head",
@@ -25,23 +19,31 @@ EXPORT_BONES = [
     "left_item", "right_item",
 ]
 
+# IK goal/pole bones - not part of the exported skeleton.
+IK_HELPER_BONES = {
+    "left_arm_ik_goal", "leftArm_ik_pole",
+    "right_arm_ik_goal", "rightArm_ik_pole",
+    "left_leg_ik_goal", "leftLeg_ik_pole",
+    "right_leg_ik_goal", "rightLeg_ik_pole",
+    "head_goal",
+}
 
-# Raw pose bone channels that baking can write to (directly, or via visual_keying
-# capturing a constraint/driver-influenced pose). Exporting has to put these back
-# afterward - see _snapshot_pose_transforms below for why.
+
+def _find_custom_pivot_bones(rig_object, known_bone_names):
+    """Bones the artist added to the rig (e.g. an accessory bone) beyond the base skeleton."""
+    return [
+        bone.name for bone in rig_object.data.bones
+        if bone.name not in known_bone_names
+        and bone.name not in IK_HELPER_BONES
+        and "_vanilla" not in bone.name
+    ]
+
+
 _POSE_TRANSFORM_PROPS = ("location", "rotation_quaternion", "rotation_euler", "rotation_axis_angle", "scale")
 
 
 def _snapshot_pose_transforms(rig_object):
-    """Capture every pose bone's raw transform so it can be restored after export.
-
-    Exporting bakes *all* pose bones (visual_keying, so constraint-driven bones like the
-    vanilla-style "_bend" helper bones get baked too, even though they usually have no
-    keyframes of their own). Once the temporary baked/working actions are discarded and
-    the object's action is swapped back to the original one, any bone that has no
-    keyframe there is never re-evaluated - so without this, it's left holding whatever
-    raw value baking last wrote into it instead of its original value.
-    """
+    """Capture every pose bone's raw transform so it can be restored after export."""
     return {
         bone.name: {prop: tuple(getattr(bone, prop)) for prop in _POSE_TRANSFORM_PROPS}
         for bone in rig_object.pose.bones
@@ -81,11 +83,13 @@ def export_active_action():
     action = rig_object.animation_data.action
     scene = bpy.context.scene
 
-    export_bones = list(EXPORT_BONES)
-    export_bones.extend(pivot_bone.name for pivot_bone in action.emote.pivot_bones)
-
     collect_animation_data = bpy.data.texts["collect_animation_data.py"].as_module().collect_animation_data
-    create_emote = bpy.data.texts["set_up_bedrock.py"].as_module().create_emote
+    set_up_bedrock = bpy.data.texts["set_up_bedrock.py"].as_module()
+    create_emote = set_up_bedrock.create_emote
+
+    known_bone_names = set(EXPORT_BONES) | set(set_up_bedrock.DEFAULT_BONES) | {"settings"}
+    export_bones = list(EXPORT_BONES)
+    export_bones.extend(_find_custom_pivot_bones(rig_object, known_bone_names))
 
     print(f"Exporting {action.name}.json!")
     preview_frame = scene.frame_current

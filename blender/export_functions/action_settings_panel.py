@@ -1,8 +1,4 @@
-"""Per-action emote metadata: badges, pivot bones, export settings, and the export button.
-
-Appended to Blender's built-in Dopesheet > Action Editor sidebar. The metadata is stored
-on `bpy.types.Action.emote` so it travels with the action itself.
-"""
+"""Per-action emote metadata: badges, export settings, and the export button."""
 
 import bpy
 from bpy.types import PropertyGroup
@@ -35,13 +31,6 @@ class ActionBadge(PropertyGroup):
     )
 
 
-class PivotBone(PropertyGroup):
-    name: StringProperty(
-        name="",
-        description="Custom pivot bone name, the same as the name of the bone you created"
-    )
-
-
 class ActionMetadata(PropertyGroup):
 
     hold_on_last_frame: BoolProperty(
@@ -67,10 +56,6 @@ class ActionMetadata(PropertyGroup):
 
     badges: CollectionProperty(
         type=ActionBadge
-    )
-
-    pivot_bones: CollectionProperty(
-        type=PivotBone
     )
 
     baking_error_threshold: FloatProperty(
@@ -161,20 +146,6 @@ def draw_emote_settings(self, context):
 
     layout.label(text="Export")
 
-    box = layout.box()
-    row = box.row()
-
-    row.label(text="Pivot Bones")
-    row.operator("action.add_pivot_bone", text="", icon='ADD')
-
-    for i, pivot_bone in enumerate(data.pivot_bones):
-
-        pivot_bone_box = box.box()
-        row = pivot_bone_box.row()
-        row.prop(pivot_bone, "name")
-        op = row.operator("action.remove_pivot_bone", text="", icon='X')
-        op.index = i
-
     layout.prop(data, "baking_error_threshold")
     layout.prop(data, "value_precision")
     layout.prop(data, "make_icon")
@@ -244,32 +215,8 @@ class ACTION_OT_export(_ActiveActionOperator):
         return {'FINISHED'}
 
 
-class ACTION_OT_add_pivot_bone(_ActiveActionOperator):
-    bl_idname = "action.add_pivot_bone"
-    bl_label = "Add Pivot Bone"
-
-    def execute(self, context):
-        _active_action(context).emote.pivot_bones.add()
-        return {'FINISHED'}
-
-
-class ACTION_OT_remove_pivot_bone(_ActiveActionOperator):
-    bl_idname = "action.remove_pivot_bone"
-    bl_label = "Remove Pivot Bone"
-
-    index: IntProperty()
-
-    def execute(self, context):
-        _active_action(context).emote.pivot_bones.remove(self.index)
-        return {'FINISHED'}
-
-
 # ------------------------------------------------------------
 # Per-action scene frame range tracking
-#
-# The action editor doesn't remember a per-action preview frame range on its own, so
-# this handler saves the scene's frame range onto the action being left, and restores
-# it from the action being entered, whenever the active action changes.
 # ------------------------------------------------------------
 
 _last_action_per_object = {}
@@ -317,14 +264,11 @@ def _track_action_frame_range(scene):
 # ------------------------------------------------------------
 
 classes = (
-    PivotBone,
     ActionBadge,
     ActionMetadata,
     ACTION_OT_export,
     ACTION_OT_add_badge,
     ACTION_OT_remove_badge,
-    ACTION_OT_add_pivot_bone,
-    ACTION_OT_remove_pivot_bone,
 )
 
 

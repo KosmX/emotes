@@ -1,14 +1,16 @@
-"""Converts merged animation F-Curves into a Bedrock/GeckoLib emote JSON structure.
-
-Blender and Blockbench don't share an axis convention or an easing model, so most of this
-module is remapping: bone axes to Blockbench axes, Blender interpolation/easing modes to
-Bedrock's easing names, and Bezier handles to Bedrock's `easingArgs` format.
-"""
+"""Converts merged animation F-Curves into a Bedrock/GeckoLib emote JSON structure."""
 
 import math
 
 import bpy
 from mathutils import Vector
+
+DEFAULT_BONES = [
+    "body", "head", "left_arm", "left_leg", "right_arm",
+    "right_leg", "torso", "left_arm_bend", "left_leg_bend",
+    "right_arm_bend", "right_leg_bend", "torso_bend", "right_item",
+    "left_item", "cape", "cape_bend",
+]
 
 
 def rgb_to_hex(color):
@@ -20,11 +22,8 @@ def rgb_to_hex(color):
 
 
 def get_bone_axis_difference(rig_object, bone_name, mode):
-    """Return, for each of the bone's local axes, the best-matching Blockbench axis and
-    the sign of that match (+1 if aligned, -1 if anti-aligned).
-
-    Result is a list of `(blockbench_axis_index, sign)` pairs indexed by Blender axis
-    (0=X, 1=Y, 2=Z).
+    """Return, for each Blender axis (0=X, 1=Y, 2=Z), the best-matching
+    `(blockbench_axis_index, sign)` pair.
     """
     prev_mode = rig_object.mode
     bpy.ops.object.mode_set(mode='EDIT')
@@ -62,9 +61,7 @@ def get_bone_axis_difference(rig_object, bone_name, mode):
 
 
 def fcurves_to_mode_dict(fcurves, is_bend=False):
-    """Merge up to 3 F-Curves (X/Y/Z, or a single bend curve) into `{time: {"vector": [...]}}`,
-    keyed by time in seconds. A channel with no keyframe at a given time is "pal.disabled".
-    """
+    """Merge up to 3 F-Curves (X/Y/Z, or a single bend curve) into `{time: {"vector": [...]}}`."""
     def build_frame_map(fcurve):
         if fcurve is None:
             return {}
@@ -105,8 +102,7 @@ def fcurves_to_mode_dict(fcurves, is_bend=False):
 
 def get_bezier_args(keyframe, mode, multiplier):
     """Return Bedrock's `[handle_left_y, handle_left_x, handle_right_y, handle_right_x]`
-    easing args for a Bezier keyframe, converting handle offsets into the same units
-    (Blockbench pixels / degrees / seconds) as the keyframe value itself.
+    easing args for a Bezier keyframe.
     """
     scene = bpy.context.scene
     framerate = scene.render.fps / scene.render.fps_base
@@ -127,9 +123,7 @@ def get_bezier_args(keyframe, mode, multiplier):
 
 
 def get_easingArgs(keyframe, mode, multiplier, value_precision, force_bezier=False):
-    """Return the Bedrock `easingArgs` value for one keyframe's interpolation, or None
-    when that interpolation type doesn't take any arguments (e.g. linear, constant).
-    """
+    """Return the Bedrock `easingArgs` value for one keyframe's interpolation, or None."""
     if keyframe == "pal.disabled":
         return None
     if force_bezier:
@@ -202,12 +196,10 @@ def get_easingArgs_list(keyframes: list[bpy.types.Keyframe], mode: str, sign: fl
 
 
 def write_mode(bone_name: str, mode: str, animation_data, rig_object, default_bones, export_bones):
-    """Build the Bedrock animation dict for one bone's position/rotation/scale/bend channel,
-    remapping Blender's per-axis keyframes into Blockbench's axis order and easing format.
-    """
+    """Build the Bedrock animation dict for one bone's position/rotation/scale/bend channel."""
     value_precision = rig_object.animation_data.action.emote.value_precision
     if mode == 'bend':
-        if f"{bone_name}_bend" not in default_bones:  # bone isn't bendable
+        if f"{bone_name}_bend" not in default_bones:
             return None
 
         mode_dict = fcurves_to_mode_dict(animation_data[f"{bone_name}_bend"]["rotation"], is_bend=True)
@@ -358,21 +350,14 @@ def create_emote(rig_object, export_bones, animation_data):
     emote["animations"][action.name]["bones"] = {}
 
     print("Figuring out the custom bones...")
-    default_bones = [
-        "body", "head", "left_arm", "left_leg", "right_arm",
-        "right_leg", "torso", "left_arm_bend", "left_leg_bend",
-        "right_arm_bend", "right_leg_bend", "torso_bend", "right_item",
-        "left_item", "cape", "cape_bend",
-    ]
+    default_bones = DEFAULT_BONES
     original_mode = rig_object.mode
     try:
         bpy.ops.object.mode_set(mode='EDIT')
-        # list the non-standard parents for all the bones
         for bone in rig_object.data.edit_bones:
             if bone.name not in export_bones or bone.name in default_bones or "_vanilla" in bone.name:
                 continue
             pivot = bone.head
-            # in blockbench compared to blender x is negated and y is swapped with z
             pivot = [-pivot[0] * 4, pivot[2] * 4, pivot[1] * 4]
             emote["animations"][action.name]["model"][bone.name] = {"pivot": pivot}
 
