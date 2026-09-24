@@ -362,6 +362,7 @@ def create_emote(rig_object, export_bones, animation_data):
         "description": action.emote.description,
         "bages": badges,
         "uuid": uuid7(),
+        "applyBendToOtherBones": True,
     }
     emote["animations"][action.name]["bones"] = {}
 

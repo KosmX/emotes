@@ -208,7 +208,7 @@ class ACTION_OT_export(_ActiveActionOperator):
 
         context.window_manager.popup_menu(
             lambda self, context: self.layout.label(text="Export finished successfully."),
-            title="Export",
+            title=bpy.app.translations.pgettext_iface("Export"),
             icon='CHECKMARK'
         )
 
@@ -263,6 +263,15 @@ def _track_action_frame_range(scene):
 # Registration
 # ------------------------------------------------------------
 
+def _translation_modules():
+    """Translation text blocks in this .blend, named after a Blender locale (e.g. "ru_RU.py")."""
+    locales = set(bpy.app.translations.locales)
+    return [
+        text.as_module() for text in bpy.data.texts
+        if Path(text.name).stem in locales
+    ]
+
+
 classes = (
     ActionBadge,
     ActionMetadata,
@@ -273,6 +282,10 @@ classes = (
 
 
 def register():
+    # Blender only shows a translation when its UI language matches, so registering all is fine.
+    for module in _translation_modules():
+        module.register()
+
     for cls in classes:
         bpy.utils.register_class(cls)
 
@@ -291,6 +304,9 @@ def unregister():
 
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
+
+    for module in _translation_modules():
+        module.unregister()
 
 
 if __name__ == "__main__":
