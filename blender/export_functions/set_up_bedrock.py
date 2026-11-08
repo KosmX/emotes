@@ -1,5 +1,3 @@
-"""Converts merged animation F-Curves into a Bedrock/GeckoLib emote JSON structure."""
-
 import math
 import os
 import time
@@ -17,7 +15,7 @@ DEFAULT_BONES = [
 
 
 def uuid7():
-    """Generate a random RFC 9562 UUID version 7 (uuid.uuid7 needs Python 3.14+)."""
+    """TODO: replace this with uuid.uuid7 when blender updates to Python 3.14+."""
     rand = os.urandom(10)
     uuid_bytes = (
         int(time.time() * 1000).to_bytes(6, "big")
@@ -29,7 +27,6 @@ def uuid7():
 
 
 def rgb_to_hex(color):
-    """Convert an (r, g, b) float triple in [0, 1] to a "#RRGGBB" string."""
     r = round(color[0] * 255)
     g = round(color[1] * 255)
     b = round(color[2] * 255)
@@ -37,8 +34,11 @@ def rgb_to_hex(color):
 
 
 def get_bone_axis_difference(rig_object, bone_name, mode):
-    """Return, for each Blender axis (0=X, 1=Y, 2=Z), the best-matching
-    `(blockbench_axis_index, sign)` pair.
+    """
+    return a list of pairs (blockench_axis, sign)
+    blockbench_axis - index of a blockbench axis that is colinear to a blender one
+    sign - -1 if it's oriented opposite to the blender axis
+    (0=X, 1=Y, 2=Z)
     """
     prev_mode = rig_object.mode
     bpy.ops.object.mode_set(mode='EDIT')
@@ -76,7 +76,7 @@ def get_bone_axis_difference(rig_object, bone_name, mode):
 
 
 def fcurves_to_mode_dict(fcurves, is_bend=False):
-    """Merge up to 3 F-Curves (X/Y/Z, or a single bend curve) into `{time: {"vector": [...]}}`."""
+    """Write 3 fcurves as a json object"""
     def build_frame_map(fcurve):
         if fcurve is None:
             return {}
@@ -115,16 +115,19 @@ def fcurves_to_mode_dict(fcurves, is_bend=False):
     return result
 
 
-def get_bezier_args(keyframe, mode, multiplier):
+def get_bezier_args(keyframe, mode, multiplier, flat_left=False):
     """Return Bedrock's `[handle_left_y, handle_left_x, handle_right_y, handle_right_x]`
     easing args for a Bezier keyframe.
+
+    `flat_left` zeroes the left handle's height, for the first keyframe of a channel: the game draws a
+    Bezier from the start of the animation to it, which would bulge instead of holding the first value.
     """
     scene = bpy.context.scene
     framerate = scene.render.fps / scene.render.fps_base
 
-    handle_left_y = (keyframe.handle_left.y - keyframe.co.y)
+    handle_left_y = 0 if flat_left else (keyframe.handle_left.y - keyframe.co.y) * multiplier
     handle_left_x = (keyframe.handle_left.x - keyframe.co.x) / framerate
-    handle_right_y = (keyframe.handle_right.y - keyframe.co.y)
+    handle_right_y = (keyframe.handle_right.y - keyframe.co.y) * multiplier
     handle_right_x = (keyframe.handle_right.x - keyframe.co.x) / framerate
 
     if mode == "position":
@@ -137,21 +140,21 @@ def get_bezier_args(keyframe, mode, multiplier):
     return [round(x, 6) for x in (handle_left_y, handle_left_x, handle_right_y, handle_right_x)]
 
 
-def get_easingArgs(keyframe, mode, multiplier, value_precision, force_bezier=False):
-    """Return the Bedrock `easingArgs` value for one keyframe's interpolation, or None."""
+def get_easingArgs(keyframe, mode, multiplier):
+    """Return the Bedrock `easingArgs` value for one keyframe's interpolation, or None.
+
+    Elastic isn't handled here: the game's formula can't match Blender's, so `collect_animation_data`
+    bakes those segments into Beziers instead.
+    """
     if keyframe == "pal.disabled":
         return None
-    if force_bezier:
-        return get_bezier_args(keyframe, mode, multiplier)
     match keyframe.interpolation:
-        case "BEZIER":
-            return get_bezier_args(keyframe, mode, multiplier)
-        case "ELASTIC":
-            return [round(keyframe.period / keyframe.amplitude, value_precision)]  # not accurate, but good enough
         case "BACK":
-            return [round(keyframe.back * 0.602, value_precision)]  # seems to work
+            # The game's overshoot is in units of 1.70158 (Blender's default), and Blender scales it up by 1.525 for Ease In Out.
+            scale = 1.525 if keyframe.easing == 'EASE_IN_OUT' else 1.0
+            return [round(keyframe.back * scale / 1.70158, 6)]
         case "BOUNCE":
-            return [0.4]  # there isn't a setting for bounce in blender, this seems pretty accurate
+            return [0.25]  # Blender's bounce is fixed, the game's bounciness of 0.25 is the same curve
         case _:
             return None
 
@@ -161,35 +164,24 @@ def get_bedrock_easing(keyframe):
     if keyframe == "pal.disabled":
         return None
 
-    easing = keyframe.interpolation.lower()
+    interpolation = keyframe.interpolation.lower()
 
-    if easing in ('linear', 'bezier', 'constant'):
-        return easing
+    if interpolation in ('linear', 'bezier', 'constant'):
+        return interpolation
 
-    easing_type = keyframe.easing.replace('_', '').lower()
+    direction = keyframe.easing
+    if direction == 'AUTO':
+        # Blender picks Ease Out for the dynamic types and Ease In for the rest.
+        direction = 'EASE_OUT' if interpolation in ('back', 'bounce', 'elastic') else 'EASE_IN'
 
-    match easing_type:
-        case 'easein':
-            if easing in ('back', 'elastic', 'bounce'):
-                easing_type = 'easeout'
-            else:
-                easing_type = 'easein'
+    if direction == 'EASE_IN_OUT':
+        return 'easeinout' + interpolation
 
-        case 'easeout':
-            if easing in ('back', 'elastic', 'bounce'):
-                easing_type = 'easein'
-            else:
-                easing_type = 'easeout'
+    # The game's bounce and elastic curves are mirrored compared to Blender's: its easeIn is Blender's Ease Out.
+    if interpolation in ('bounce', 'elastic'):
+        direction = 'EASE_IN' if direction == 'EASE_OUT' else 'EASE_OUT'
 
-        case 'easeinout':
-            easing_type = 'easeinout'
-
-        case 'auto':
-            if easing in ('bounce', 'elastic'):
-                return "easein" + easing
-            return "easeout" + easing
-
-    return easing_type + easing
+    return ('easein' if direction == 'EASE_IN' else 'easeout') + interpolation
 
 
 def type_to_channel(axis_label: str):
@@ -202,12 +194,28 @@ def type_to_channel(axis_label: str):
     return axes_map[axis_label.lower()]
 
 
-def get_easing_list(keyframes: list[bpy.types.Keyframe]):
-    return [get_bedrock_easing(keyframe) for keyframe in keyframes]
+def get_channel_segments(keys, mode, multiplier):
+    """Return `{time: (easing, easingArgs)}` for one Blender channel, as Bedrock stores it.
 
+    Blender's interpolation on a keyframe drives the segment *after* it, while Bedrock's easing on a
+    keyframe drives the segment *before* it. So each keyframe takes the interpolation of the one preceding
+    it (the first one uses its own). The game also turns the segments on both sides of a Bezier keyframe
+    into Beziers, so a keyframe is Bezier if the previous one or itself is (the last one can't make a
+    segment after it, so its own interpolation doesn't count).
 
-def get_easingArgs_list(keyframes: list[bpy.types.Keyframe], mode: str, sign: float, value_precision):
-    return [get_easingArgs(keyframes[i], mode, round(sign[i]), value_precision) for i in range(len(keyframes))]
+    `keys` is the channel's `[(time, keyframe), ...]` in time order.
+    """
+    segments = {}
+    last = len(keys) - 1
+    for i, (time, keyframe) in enumerate(keys):
+        source = keys[i - 1][1] if i else keyframe
+        easing = get_bedrock_easing(source)
+        if easing == 'bezier' or (i < last and keyframe.interpolation == 'BEZIER'):
+            # The first keyframe is drawn from the start value, which makes a Bezier bulge unless flattened.
+            segments[time] = ('bezier', get_bezier_args(keyframe, mode, multiplier, flat_left=i == 0))
+        else:
+            segments[time] = (easing, get_easingArgs(source, mode, multiplier))
+    return segments
 
 
 def write_mode(bone_name: str, mode: str, animation_data, rig_object, default_bones, export_bones):
@@ -228,79 +236,42 @@ def write_mode(bone_name: str, mode: str, animation_data, rig_object, default_bo
     bb_channel = [bone_axis_difference[c][0] for c in [0, 1, 2]]
     sign = [bone_axis_difference[c][1] for c in [0, 1, 2]]
 
-    first_time = list(mode_dict.keys())[0]
-    first_keyframes = mode_dict[first_time]["vector"]
-
-    prev_easings = get_easing_list(first_keyframes)
-    prev_easingArgss = get_easingArgs_list(first_keyframes, mode, sign, value_precision)
+    # Easings per Bedrock axis, since the Blender channels may be shuffled onto other axes.
+    segments = [{}, {}, {}]
+    for channel in 0, 1, 2:
+        keys = [(time, mode_dict[time]["vector"][channel]) for time in mode_dict
+                if mode_dict[time]["vector"][channel] != "pal.disabled"]
+        segments[bb_channel[channel]] = get_channel_segments(keys, mode, round(sign[channel]))
 
     for time in mode_dict:
-
         keyframes = mode_dict[time]["vector"]
 
-        current_easings = get_easing_list(keyframes)
-        current_easingArgss = get_easingArgs_list(keyframes, mode, sign, value_precision)
-
-        vector = [0, 0, 0]
+        vector = ["pal.disabled"] * 3
         for channel in 0, 1, 2:
             if keyframes[channel] == "pal.disabled":
-                vector[bb_channel[channel]] = "pal.disabled"
-            else:
-                value = keyframes[channel].co.y
-                if mode == "position":
-                    value *= 4
-                if mode in ["rotation", 'bend']:
-                    value = math.degrees(value)
-                vector[bb_channel[channel]] = round(value * sign[channel], value_precision)
-
-        reordered_prev_easings = [prev_easings[bb_channel[c]] for c in [0, 1, 2]]
-        reordered_prev_easingArgss = [prev_easingArgss[bb_channel[c]] for c in [0, 1, 2]]
-
-        reordered_current_easings = [current_easings[bb_channel[c]] for c in [0, 1, 2]]
-        reordered_current_easingArgss = [current_easingArgss[bb_channel[c]] for c in [0, 1, 2]]
-
-        # save final keyframe
-        if mode != 'bend':
-            mode_dict[time] = {
-                "vector": vector
-            }
-        else:
-            mode_dict[time] = {
-                "value": vector[0]
-            }
+                continue
+            value = keyframes[channel].co.y
+            if mode == "position":
+                value *= 4
+            if mode in ["rotation", 'bend']:
+                value = math.degrees(value)
+            vector[bb_channel[channel]] = round(value * sign[channel], value_precision)
 
         final_easings = {}
-
-        for axis in ['X', 'Y', 'Z']:
-            channel = type_to_channel(axis)
-            if vector[channel] == "pal.disabled":
+        for index, axis in enumerate(['X', 'Y', 'Z']):
+            if vector[index] == "pal.disabled":
                 continue
-
             if mode == 'bend':
                 axis = ''
 
-            if reordered_current_easings[channel] == 'bezier' or reordered_prev_easings[channel] == 'bezier':
-                final_easings[f"easing{axis}"] = 'bezier'
-            else:
-                final_easings[f"easing{axis}"] = reordered_prev_easings[channel]
-            prev_easings[channel] = current_easings[channel]
+            easing, easing_args = segments[index][time]
+            if easing is not None:
+                final_easings[f"easing{axis}"] = easing
+            if easing_args is not None:
+                final_easings[f"easingArgs{axis}"] = easing_args
 
-            if reordered_prev_easingArgss[channel] is not None:
-                if reordered_current_easings[channel] == 'bezier' or reordered_prev_easings[channel] == 'bezier':
-                    final_easings[f"easingArgs{axis}"] = get_easingArgs(
-                        keyframes[bb_channel[channel]], mode, round(sign[channel]), value_precision, force_bezier=True
-                    )
-                else:
-                    final_easings[f"easingArgs{axis}"] = reordered_prev_easingArgss[channel]
-
-            if final_easings[f"easing{axis}"] == 'bezier':
-                easingArgs = get_easingArgs(
-                    keyframes[bb_channel[channel]], mode, round(sign[channel]), value_precision, force_bezier=True
-                )
-                final_easings[f"easingArgs{axis}"] = easingArgs
-                prev_easingArgss[channel] = easingArgs
-            else:
-                prev_easingArgss[channel] = current_easingArgss[channel]
+        # save final keyframe
+        mode_dict[time] = {"vector": vector} if mode != 'bend' else {"value": vector[0]}
 
         if final_easings.get('easingX', None) == final_easings.get('easingY', None) == final_easings.get('easingZ', None) != None:
             if final_easings.get('easingX', None) != 'linear':
@@ -362,7 +333,7 @@ def create_emote(rig_object, export_bones, animation_data):
         "description": action.emote.description,
         "bages": badges,
         "uuid": uuid7(),
-        "applyBendToOtherBones": True,
+#        "applyBendToOtherBones": True,
     }
     emote["animations"][action.name]["bones"] = {}
 

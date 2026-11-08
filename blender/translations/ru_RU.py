@@ -1,4 +1,5 @@
-"""Russian translation for the export panel
+"""
+Russian translation for the export panel
 """
 
 import bpy
@@ -10,6 +11,7 @@ MESSAGES = {
     "Hold on last frame": "Удерживать на последнем кадре",
     "Keep the animation on the last frame after it was played": "Оставлять анимацию на последнем кадре после проигрывания",
     "Name": "Имя",
+    "Uses the active action's name if left blank": "Использует название текущего экшена, если поле пустое"
     "Description": "Описание",
     "Author": "Автор",
     "Baking Error Threshold": "Допуск ошибки запекания",
@@ -17,10 +19,12 @@ MESSAGES = {
         "Допустимая ошибка при преобразовании запечённой анимации в ключевые кадры Безье\n0: оставить анимацию полностью запечённой\n>0: кривая может отклоняться не больше чем на это значение",
     "Value Precision": "Точность значений",
     "How many digits after the dot to keep in values": "Сколько знаков после запятой сохранять в значениях",
-    "Directory to save the emote": "Папка для сохранения эмоции",
+    "Where to save the emote: a folder (the file is named after the action) or a .json file to create or overwrite": "Куда сохранить эмоцию: папка (файл назовётся по имени экшена) или .json-файл, который будет создан или перезаписан",
     "Make Icon": "Создать иконку",
     "Render the current frame and embed it as the emote's icon": "Отрендерить текущий кадр и встроить его как иконку эмоции",
-    "Badges": "Значки",
+    "Include Sound": "Добавить звук",
+    "Save the scene's sound strips next to the emote as an .opus file": "Сохранить звуковые дорожки сцены рядом с эмоцией в файл .opus",
+    "Badges":"Значки",
     "Add Badge": "Добавить значок",
     "Remove Badge": "Удалить значок",
     "Export": "Экспорт",

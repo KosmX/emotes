@@ -41,7 +41,8 @@ class ActionMetadata(PropertyGroup):
 
     name: StringProperty(
         name="Name",
-        default="Name"
+        default="Name",
+        description="Uses the active action's name if left blank"
     )
 
     description: StringProperty(
@@ -61,8 +62,9 @@ class ActionMetadata(PropertyGroup):
     baking_error_threshold: FloatProperty(
         name="Baking Error Threshold",
         default=0.001,
+        min=0.0,
         precision=3,
-        step=0.001,
+        step=0.1,
         description="How much error is fine when converting baked animation to bezier keyframes\n0: just keep it fully baked\n>0: curve is allowed to be off by this much"
     )
 
@@ -76,14 +78,20 @@ class ActionMetadata(PropertyGroup):
     emote_save_path: StringProperty(
         name="",
         default=str(Path(bpy.data.filepath).parent),
-        subtype='DIR_PATH',
-        description="Directory to save the emote"
+        subtype='FILE_PATH',
+        description="Where to save the emote: a folder (the file is named after the action) or a .json file to create or overwrite"
     )
 
     make_icon: BoolProperty(
         name="Make Icon",
         default=True,
         description="Render the current frame and embed it as the emote's icon"
+    )
+
+    include_sound: BoolProperty(
+        name="Include Sound",
+        default=True,
+        description="Save the scene's sound strips next to the emote as an .opus file"
     )
 
     has_saved_frame_range: BoolProperty(
@@ -149,6 +157,7 @@ def draw_emote_settings(self, context):
     layout.prop(data, "baking_error_threshold")
     layout.prop(data, "value_precision")
     layout.prop(data, "make_icon")
+    layout.prop(data, "include_sound")
 
     layout.separator()
 
@@ -264,7 +273,6 @@ def _track_action_frame_range(scene):
 # ------------------------------------------------------------
 
 def _translation_modules():
-    """Translation text blocks in this .blend, named after a Blender locale (e.g. "ru_RU.py")."""
     locales = set(bpy.app.translations.locales)
     return [
         text.as_module() for text in bpy.data.texts
@@ -281,8 +289,28 @@ classes = (
 )
 
 
+def _remove_previous_run():
+    """Drop the draw callback and handler left by an earlier run of this script.
+
+    Each run creates new function objects, so `.remove(func)` can't find the old
+    ones — match them by name instead.
+    """
+    draw_funcs = getattr(DOPESHEET_PT_action.draw, "_draw_funcs", None)
+    if draw_funcs is not None:
+        draw_funcs[:] = [
+            f for f in draw_funcs
+            if getattr(f, "__name__", None) != draw_emote_settings.__name__
+        ]
+
+    handlers = bpy.app.handlers.depsgraph_update_post
+    for handler in list(handlers):
+        if getattr(handler, "__name__", None) == _track_action_frame_range.__name__:
+            handlers.remove(handler)
+
+
 def register():
-    # Blender only shows a translation when its UI language matches, so registering all is fine.
+    _remove_previous_run()
+
     for module in _translation_modules():
         module.register()
 
@@ -297,9 +325,8 @@ def register():
 
 
 def unregister():
-    bpy.app.handlers.depsgraph_update_post.remove(_track_action_frame_range)
+    _remove_previous_run()
     _last_action_per_object.clear()
-    DOPESHEET_PT_action.remove(draw_emote_settings)
     del bpy.types.Action.emote
 
     for cls in reversed(classes):
