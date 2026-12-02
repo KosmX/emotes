@@ -12,29 +12,36 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-public final class Mc262PlusCompatHelper {
-    public static final Identifier MODAL_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("friends/background");
+public interface Mc262PlusVersionCompat extends McVersionCompat {
+    Identifier MODAL_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("friends/background");
 
-    private Mc262PlusCompatHelper() {
+    @Override
+    default Identifier getModalBackgroundSprite() {
+        return MODAL_BACKGROUND_SPRITE;
     }
 
-    public static ClientLevel getUnsafeClientLevel() {
+    @Override
+    default ClientLevel getUnsafeClientLevel() {
         return UnsafeClientLevel262Plus.INSTANCE;
     }
 
-    public static void setScreen(Minecraft mc, @Nullable Screen screen) {
+    @Override
+    default void setScreen(Minecraft mc, @Nullable Screen screen) {
         mc.gui.setScreen(screen);
     }
 
-    public static @Nullable Screen getScreen(Minecraft mc) {
+    @Override
+    default @Nullable Screen getScreen(Minecraft mc) {
         return mc.gui.screen();
     }
 
-    public static ToastManager getToastManager(Minecraft mc) {
+    @Override
+    default ToastManager getToastManager(Minecraft mc) {
         return mc.gui.toastManager();
     }
 
-    public static OptionInstance<Boolean> createBooleanOption(
+    @Override
+    default OptionInstance<Boolean> createBooleanOption(
             String caption,
             OptionInstance.TooltipSupplier<Boolean> tooltip,
             boolean initialValue,
@@ -43,7 +50,8 @@ public final class Mc262PlusCompatHelper {
         return OptionInstance.createBoolean(caption, tooltip, initialValue, onValueUpdate::accept);
     }
 
-    public static <T> OptionInstance<T> createOption(
+    @Override
+    default <T> OptionInstance<T> createOption(
             String caption,
             OptionInstance.TooltipSupplier<T> tooltip,
             OptionInstance.CaptionBasedToString<T> toString,

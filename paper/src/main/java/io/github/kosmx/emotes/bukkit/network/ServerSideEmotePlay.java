@@ -10,13 +10,12 @@ import io.github.kosmx.emotes.server.network.AbstractServerEmotePlay;
 import io.github.kosmx.emotes.server.network.instance.ConfigNetworkInstance;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import io.papermc.paper.connection.DisconnectionReason;
 import io.papermc.paper.connection.PlayerConfigurationConnection;
 import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
+import net.kyori.adventure.text.Component;
 import net.minecraft.network.Connection;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ConfigurationTask;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -76,7 +75,7 @@ public final class ServerSideEmotePlay extends AbstractServerEmotePlay<BukkitNet
             listener.finishCurrentTask(PaperConfigTask.TYPE); // And, we're done here
         } catch (Exception e) {
             CommonData.LOGGER.error("Invalid Emotecraft packet!", e);
-            listener.disconnect(Component.literal(CommonData.MOD_ID + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())), DisconnectionReason.INVALID_PAYLOAD);
+            configuration.disconnect(Component.text(CommonData.MOD_ID + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())));
         } finally {
             byteBuf.release();
         }

@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.hpp)
 }
 
-base.archivesName = "${project["archives_base_name"]}-${name}-for-MC${libs.versions.minecraft.get()}"
+base.archivesName = "${project["archives_base_name"]}-${name}-for-MC${libs.versions.minecraft261.get()}-${libs.versions.minecraft.get()}"
 version = mod_version
 
 val compileApi = configurations.register("compileApi").get()
@@ -38,10 +38,10 @@ tasks.runServer {
 tasks.processResources {
     inputs.property("version", version)
     inputs.property("description", project["mod_description"])
-    inputs.property("mcversion", libs.versions.minecraft.get())
+    inputs.property("mcversion", libs.versions.minecraft261.get())
 
     filesMatching("paper-plugin.yml") {
-        expand("version" to version, "description" to project["mod_description"], "mcversion" to libs.versions.minecraft.get())
+        expand("version" to version, "description" to project["mod_description"], "mcversion" to libs.versions.minecraft261.get())
     }
 }
 
@@ -49,8 +49,7 @@ tasks.shadowJar {
     configurations = listOf(compileApi)
     archiveClassifier.set("")
 
-    relocate("team.unnamed.mocha", "com.zigythebird.playeranim.lib.mochafloats")
-    relocate("javassist", "com.zigythebird.playeranim.lib.javassist")
+    relocate("org.redlance.mocha", "io.github.kosmx.emotes.bukkit.lib.mochafloats")
     relocate("org.concentus", "io.github.kosmx.emotes.bukkit.lib.concentus")
 
     // Services

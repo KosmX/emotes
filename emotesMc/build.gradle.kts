@@ -8,7 +8,7 @@ plugins {
 graft {
     vanillaLibrary {
         modId = "emotesmc"
-        minecraftVersion = libs.versions.minecraft
+        minecraftVersion = libs.versions.minecraft261
         fabricLoaderVersion = libs.versions.fabricloader
 
         compileOnly("org.jetbrains:annotations:26.0.2")

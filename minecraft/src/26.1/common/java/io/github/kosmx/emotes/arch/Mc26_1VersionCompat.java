@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-public final class Mc26_1VersionCompat extends AbstractPre263VersionCompat {
+public final class Mc26_1VersionCompat implements Pre263VersionCompat {
     private static final Identifier MODAL_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("popup/background");
 
     @Override
@@ -65,6 +65,6 @@ public final class Mc26_1VersionCompat extends AbstractPre263VersionCompat {
 
     @Override
     public boolean isServiceActive() {
-        return !hasMultiplayerScope();
+        return !Pre263VersionCompat.hasMultiplayerScope();
     }
 }
