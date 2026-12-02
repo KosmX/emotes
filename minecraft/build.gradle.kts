@@ -29,7 +29,6 @@ graft {
 
     common {
         accessWideners.from(file("src/main/resources/emotes.classtweaker"))
-        mixins.from(file("src/main/resources/emotecraft-arch.mixins.json"))
 
         dependencies {
             compileOnly("org.jetbrains:annotations:26.0.2")
@@ -68,8 +67,6 @@ graft {
     }
 
     neoforge {
-        mixins.from(file("src/neoforge/resources/emotecraft-neo.mixins.json"))
-
         dependencies {
             modCompileOnly("com.blamejared.searchables:Searchables-neoforge-26.2:${libs.versions.searchables.get()}") {
                 isTransitive = false
@@ -83,9 +80,7 @@ graft {
     }
 
     val pre263 = shared("pre263")
-    val mc262Plus = shared("mc262Plus") {
-        mixins.from(file("src/mc262Plus/resources/emotecraft-26_2_plus.mixins.json"))
-    }
+    val mc262Plus = shared("mc262Plus")
     val mc262PlusFabric = shared("mc262PlusFabric", "src/mc262Plus/fabric") {}
 
     version(libs.versions.minecraft.get()) {
@@ -144,10 +139,6 @@ graft {
             "playeranimlib_min" to "1.2.10",
             "neoforge_min" to "26.1.0.19-beta",
         )
-
-        common {
-            mixins.from(file("src/26.1/common/resources/emotecraft-26_1.mixins.json"))
-        }
 
         fabric {
             loaderVersion(libs.versions.fabricloader)
