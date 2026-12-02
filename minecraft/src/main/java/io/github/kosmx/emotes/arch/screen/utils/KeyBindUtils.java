@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.screen.utils;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import net.minecraft.ChatFormatting;
@@ -61,7 +62,7 @@ public final class KeyBindUtils {
             return;
         }
 
-        Minecraft.getInstance().gui.setScreen(new OverwriteScreen(screen, () -> {
+        McVersionCompat.INSTANCE.setScreen(Minecraft.getInstance(), new OverwriteScreen(screen, () -> {
             forceBind(emote, key);
             onBound.run();
         }));

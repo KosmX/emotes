@@ -20,9 +20,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -74,7 +74,7 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
         if (this.parent.controller.supportsKeyboardNavigation() && emoteHolder != null) extractTileId(graphics, easedProgress);
 
         if (emoteHolder != null && PlatformTools.getConfig().showIconsIfPossible.get() && emoteHolder.getIconIdentifier() != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, emoteHolder.getIconIdentifier(), getX(), getY(), 0.0F, 0.0F, getWidth(), getHeight(), 256, 256, 256, 256);
+            McVersionCompat.INSTANCE.blitGuiTextured(graphics, emoteHolder.getIconIdentifier(), getX(), getY(), 0.0F, 0.0F, getWidth(), getHeight(), 256, 256, 256, 256);
         } else if (emoteHolder != null || !PlatformTools.getConfig().showIconsIfPossible.get()) {
             super.extractWidgetRenderState(graphics, getX() + (getWidth() / 2), getY() + (getHeight() / 2), a);
         }
@@ -91,7 +91,7 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
 
     protected void extractBackground(GuiGraphicsExtractor graphics) {
         Identifier texture = EmotecraftTexture.MENU_LIST_BACKGROUND.identifier(Minecraft.getInstance().level != null);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX() + 1, getY() + 1, getRight(), getBottom(), getWidth() - 2, getHeight() - 2, 32, 32);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture, getX() + 1, getY() + 1, getRight(), getBottom(), getWidth() - 2, getHeight() - 2, 32, 32);
         WidgetOutliner.extractOutline(graphics, this, -1);
     }
 

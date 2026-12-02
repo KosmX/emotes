@@ -32,9 +32,7 @@
       "io.github.kosmx.emotes.fabric.ModMenu"
     ]
   },
-  "mixins": [
-    "emotecraft-arch.mixins.json"
-  ],
+  "mixins": ${graft_fabric_mixins},
   "depends": {
     "fabric-command-api-v2": "*",
     "fabric-networking-api-v1": "*",
@@ -42,8 +40,8 @@
     "fabric-lifecycle-events-v1": "*",
     "fabric-rendering-v1": ">=12.5.1+fbe231d52c",
     "fabric-sound-api-v1": "*",
-    "minecraft": ">=26.3",
-    "player_animation_library": ">=1.2.7+mc.26.3",
+    "minecraft": ">=${minecraft_version}",
+    "player_animation_library": ">=${playeranimlib_min}",
     "fabricloader": ">=0.19.5"
   },
   "recommends": {

@@ -1,11 +1,11 @@
 package io.github.kosmx.emotes.arch.screen.utils;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.util.ARGB;
 
@@ -52,7 +52,7 @@ public class PageButton extends AbstractButton {
             y += (getHeight() - height) / 2;
         }
 
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.sprites.get(this.active, this.active && isHoveredOrFocused()), x, y,
+        McVersionCompat.INSTANCE.blitGuiTexturedSprite(graphics, this.sprites.get(this.active, this.active && isHoveredOrFocused()), x, y,
                 width, height, ARGB.white(this.alpha)
         );
     }

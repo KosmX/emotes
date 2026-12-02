@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.gui.screen;
 
 import com.mojang.serialization.Codec;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.modals.AcceptPrivacyScreen;
 import io.github.kosmx.emotes.arch.library.LibraryNotifications;
 import io.github.kosmx.emotes.arch.library.LibraryStatus;
@@ -28,6 +29,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Config with {@link SerializableConfig.ConfigEntry} objects
@@ -74,11 +76,11 @@ public class ConfigScreen extends OptionsSubScreen {
 
         boolean addExport = this.serializer.readConfig(false) instanceof ClientConfig;
 
-        linearLayout.addChild(Button.builder(EmoteMenu.RESET, _ -> this.minecraft.gui.setScreen(new ConfirmScreen(
+        linearLayout.addChild(Button.builder(EmoteMenu.RESET, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new ConfirmScreen(
                 this::resetAll, RESET_CONFIG_TITLE, RESET_CONFIG_MSG
         ))).width(addExport ? Button.SMALL_WIDTH : Button.DEFAULT_WIDTH).build());
         linearLayout.addChild(Button.builder(CommonComponents.GUI_DONE, _ -> onClose()).build());
-        if (addExport) linearLayout.addChild(Button.builder(EXPORT, _ -> this.minecraft.gui.setScreen(new ExportMenu(this)))
+        if (addExport) linearLayout.addChild(Button.builder(EXPORT, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new ExportMenu(this)))
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
@@ -97,7 +99,7 @@ public class ConfigScreen extends OptionsSubScreen {
             }
 
             if (entry.get() instanceof Boolean b) {
-                options.addBig(OptionInstance.createBoolean(this.namespace + ".otherconfig." + entry.getName(),
+                options.addBig(McVersionCompat.INSTANCE.createBooleanOption(this.namespace + ".otherconfig." + entry.getName(),
                         (OptionInstance.TooltipSupplier<Boolean>) tooltip, b, (aBoolean) -> entry.set((T) aBoolean)
                 ));
             } else if (entry instanceof SerializableConfig.NumberConfigEntry<?> numberEntry) {
@@ -113,7 +115,7 @@ public class ConfigScreen extends OptionsSubScreen {
     @SuppressWarnings("unchecked")
     private <T extends Number & Comparable<T>> void addNumberEntry(OptionsList options, OptionInstance.TooltipSupplier<?> tooltip, SerializableConfig.NumberConfigEntry<T> entry) {
         NumberRange<T> range = new NumberRange<>(entry);
-        options.addBig(new OptionInstance<>(
+        options.addBig(McVersionCompat.INSTANCE.createOption(
                 this.namespace + ".otherconfig." + entry.getName(),
                 (OptionInstance.TooltipSupplier<@NonNull T>) tooltip,
                 (component, object) -> Options.genericValueLabel(component, Component.literal(object.toString())),
@@ -134,13 +136,13 @@ public class ConfigScreen extends OptionsSubScreen {
                 Object::toString
         );
 
-        final OptionInstance.ValueUpdateListener<T> onValueUpdate;
+        final Consumer<T> onValueUpdate;
         if (entry == PlatformTools.getConfig().cloudLibraryStatus) {
             onValueUpdate = newValue -> {
                 if (newValue == LibraryStatus.ENABLED && entry.get() != LibraryStatus.ENABLED) {
-                    minecraft.gui.setScreen(new AcceptPrivacyScreen(this, () -> {
+                    McVersionCompat.INSTANCE.setScreen(minecraft, new AcceptPrivacyScreen(this, () -> {
                         entry.set(newValue);
-                        minecraft.gui.setScreen(this);
+                        McVersionCompat.INSTANCE.setScreen(minecraft, this);
                     }));
                 } else {
                     entry.set(newValue);
@@ -150,7 +152,7 @@ public class ConfigScreen extends OptionsSubScreen {
             onValueUpdate = entry::set;
         }
 
-        options.addBig(new OptionInstance<>(
+        options.addBig(McVersionCompat.INSTANCE.createOption(
                 this.namespace + ".otherconfig." + entry.getName(),
                 (OptionInstance.TooltipSupplier<T>) tooltip,
                 (_, value) -> Component.literal(value.name()),
@@ -169,7 +171,7 @@ public class ConfigScreen extends OptionsSubScreen {
 
     private void resetAll(boolean bl) {
         if (bl) this.serializer.readConfig(false).iterate(SerializableConfig.ConfigEntry::resetToDefault);
-        this.minecraft.gui.setScreen(this);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this);
         if (this.list != null) {
             this.list.clearEntries();
             addOptions();

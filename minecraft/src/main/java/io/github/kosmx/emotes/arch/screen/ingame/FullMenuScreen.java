@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
 import com.zigythebird.playeranim.util.ClientUtil;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.library.LibraryModals;
 import io.github.kosmx.emotes.arch.screen.EmoteMenu;
@@ -39,7 +40,7 @@ public class FullMenuScreen extends EmoteSubScreen {
         linearLayout.addChild(Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose())
                 .build()
         );
-        linearLayout.addChild(Button.builder(FullMenuScreen.CONFIG, _ -> this.minecraft.gui.setScreen(new EmoteMenu(this)))
+        linearLayout.addChild(Button.builder(FullMenuScreen.CONFIG, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new EmoteMenu(this)))
                 .build()
         );
     }

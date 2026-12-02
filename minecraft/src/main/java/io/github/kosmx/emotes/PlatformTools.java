@@ -1,8 +1,8 @@
 package io.github.kosmx.emotes;
 
-import com.mojang.blaze3d.Blaze3D;
 import com.zigythebird.playeranim.PlayerAnimLibService;
 import com.zigythebird.playeranimcore.animation.Animation;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.toast.EmotecraftToast;
 import io.github.kosmx.emotes.main.config.ClientConfig;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -27,7 +27,7 @@ public final class PlatformTools {
     }
 
     public static void openExternalEmotesDir() {
-        Blaze3D.openPath(InstanceService.INSTANCE.getExternalEmoteDir());
+        McVersionCompat.INSTANCE.openPath(InstanceService.INSTANCE.getExternalEmoteDir());
     }
 
     public static ClientConfig getConfig() {
@@ -43,7 +43,7 @@ public final class PlatformTools {
     }
 
     public static void addToast(Component title, Component message) {
-        EmotecraftToast.add(Minecraft.getInstance().gui.toastManager(), title, message);
+        EmotecraftToast.add(McVersionCompat.INSTANCE.getToastManager(Minecraft.getInstance()), title, message);
     }
 
     public static void addToast(Component message) {

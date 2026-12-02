@@ -3,11 +3,9 @@ import org.redlance.dima_dencep.gradle.publish2discord.utils.Emoji
 import me.modmuss50.mpp.ReleaseType
 
 plugins {
-    id("xyz.wagyourtail.jvmdowngrader") version("2.0.1") apply false
-    id("xyz.wagyourtail.unimined") version "1.4.2-SNAPSHOT" apply false
-    id("com.gradleup.shadow") version "9.6.1" apply false
-    id("me.modmuss50.mod-publish-plugin") version "2.2.1"
-    id("org.redlance.dima_dencep.gradle.PublishToDiscord") version "1.0.8"
+    idea
+    alias(libs.plugins.mpp)
+    alias(libs.plugins.publish2discord)
 }
 
 allprojects {
@@ -27,11 +25,26 @@ allprojects {
         }
         maven("https://maven.terraformersmc.com/") {
             name = "TerraformersMC maven"
+            content {
+                includeGroup("com.terraformersmc")
+            }
         }
         maven("https://maven.blamejared.com") {
             name = "BlameJared Maven"
+            content {
+                includeGroup("com.blamejared.searchables")
+            }
         }
-        maven("https://repo.redlance.org/public")
+        maven("https://repo.redlance.org/public") {
+            content {
+                excludeGroup("net.fabricmc")
+                excludeGroup("net.fabricmc.fabric-api")
+                excludeGroup("net.neoforged")
+                excludeGroup("net.neoforged.fancymodloader")
+                excludeGroup("net.minecraft")
+                excludeGroup("com.mojang")
+            }
+        }
         maven("https://libraries.minecraft.net") {
             content { // Fix issue with lwjgl-freetype not being found on macOS
                 includeModule("org.lwjgl", "lwjgl-freetype")
@@ -113,9 +126,9 @@ val ds = publishDiscord {
     }
 
     links {
-        // Fabric/NeoForge
+        // Fabric/NeoForge (26.2 + 26.3 universal)
         from(":minecraft", "modrinth", title = "Fabric/NeoForge (Modrinth)")
-        from(":minecraft", "curseforgeFabric", title = "Fabric/Neoforge (CurseForge)")
+        from(":minecraft", "curseforgeFabric", title = "Fabric/NeoForge (CurseForge)")
         nextRow()
 
         // Paper

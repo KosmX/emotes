@@ -1,8 +1,8 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.EmotecraftClientMod;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.network.client.ClientNetwork;
 import io.github.kosmx.emotes.arch.online.OnlineEmotes;
 import io.github.kosmx.emotes.arch.online.OnlineNetworkInstance;
@@ -88,7 +88,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
-        linearLayout.addChild(Button.builder(FullMenuScreen.TITLE, button -> this.minecraft.gui.setScreen(new FullMenuScreen(this)))
+        linearLayout.addChild(Button.builder(FullMenuScreen.TITLE, button -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new FullMenuScreen(this)))
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
@@ -121,7 +121,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
     @Override
     public boolean keyPressed(@NonNull KeyEvent keyEvent) {
         if (supportsKeyboardNavigation()) {
-            OptionalInt intKey = InputConstants.getKey(keyEvent).getNumericKeyValue();
+            OptionalInt intKey = McVersionCompat.INSTANCE.getNumericKeyValue(keyEvent);
             if (intKey.isPresent()) {
                 List<IChooseElement> chooseElements = this.fastMenu.getChooseElements();
                 int digit = intKey.getAsInt() - 1;
@@ -192,7 +192,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.parent);
     }
 
     @Override
@@ -202,14 +202,14 @@ public class FastMenuScreen extends Screen implements FastChooseController {
 
     @Override
     public boolean isValidClickButton(MouseButtonInfo info) {
-        return info.button() == InputConstants.MOUSE_BUTTON_LEFT;
+        return info.button() == McVersionCompat.INSTANCE.getMouseButtonLeft();
     }
 
     @Override
     public boolean onClick(IChooseElement element, InputWithModifiers event, boolean unused) {
         if(element.getEmote() != null){
             boolean bl = element.getEmote().playEmote();
-            if (bl) Minecraft.getInstance().gui.setScreen(null);
+            if (bl) McVersionCompat.INSTANCE.setScreen(Minecraft.getInstance(), null);
             return bl;
         }
         return false;

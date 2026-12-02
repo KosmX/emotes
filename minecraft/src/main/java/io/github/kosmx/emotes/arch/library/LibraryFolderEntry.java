@@ -7,9 +7,9 @@ import io.github.kosmx.emotes.arch.library.modals.AcceptPrivacyScreen;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.mc.McUtils;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -69,7 +69,7 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
 
     @Override
     protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
     }
 
     @Override
@@ -101,6 +101,7 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         return switch (item) {
             case GameBundleInfo info -> shown instanceof LibraryBundleEntry bundle && bundle.displays(info) ? bundle : new LibraryBundleEntry(this.widget, info);
             case GameEmoteInfo info -> emote(info, shown);
+            default -> throw new IllegalStateException("Unexpected item: " + item);
         };
     }
 

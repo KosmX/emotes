@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.library.modals;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.layouts.FrameLayout;
@@ -10,9 +11,7 @@ import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -43,8 +42,8 @@ public abstract class BaseModalScreen extends Screen {
     protected LayoutElement createTextWidget(final Component message) {
         MultiLineTextWidget body = new MultiLineTextWidget(message, this.font).setMaxWidth(240).setCentered(true);
         body.setComponentClickHandler(style -> {
-            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(URI uri)) {
-                ConfirmLinkScreen.confirmLinkNow(this, uri);
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl openUrl) {
+                ConfirmLinkScreen.confirmLinkNow(this, openUrl.uri());
             }
         });
         body.active = message.visit((style, _) -> Optional.ofNullable(style.getClickEvent()), Style.EMPTY).isPresent(); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
@@ -114,9 +113,9 @@ public abstract class BaseModalScreen extends Screen {
             super.extractBackground(graphics, mouseX, mouseY, a);
         }
 
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                FriendsOverlayScreen.BACKGROUND_SPRITE,
+        McVersionCompat.INSTANCE.blitGuiTexturedSprite(
+                graphics,
+                McVersionCompat.INSTANCE.getModalBackgroundSprite(),
                 this.layout.getX() - 8,
                 this.layout.getY() - 8,
                 this.layout.getWidth() + 16,
@@ -146,7 +145,7 @@ public abstract class BaseModalScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.backgroundScreen);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.backgroundScreen);
     }
 
     @Override
@@ -156,7 +155,7 @@ public abstract class BaseModalScreen extends Screen {
 
     /** @return whether this privacy screen is the one currently displayed, so a background screen can skip blurring under it. */
     public static boolean isShowing(Minecraft minecraft) {
-        return minecraft.gui.screen() instanceof BaseModalScreen;
+        return McVersionCompat.INSTANCE.getScreen(minecraft) instanceof BaseModalScreen;
     }
 
     /** @return the screen {@code screen} is drawn over, if it's a modal */

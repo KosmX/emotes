@@ -7,6 +7,7 @@ import com.mojang.authlib.exceptions.AuthenticationException;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.EmotecraftModPlatform;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.EmotePacket;
 import io.github.kosmx.emotes.server.serializer.UniversalEmoteSerializer;
@@ -137,7 +138,7 @@ public final class EmoteLibrary implements JoinServer {
         try {
             Minecraft mc = Minecraft.getInstance();
             User user = mc.getUser();
-            mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+            McVersionCompat.INSTANCE.joinServer(mc, user.getProfileId(), user.getAccessToken(), serverId);
             return user.getName();
         } catch (AuthenticationException e) {
             throw new EmoteLibraryException.AuthFailed(EmoteLibraryException.reason(e), e);

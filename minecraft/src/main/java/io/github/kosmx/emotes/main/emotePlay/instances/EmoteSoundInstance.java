@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.main.emotePlay.instances;
 
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.screen.utils.UnsafeMannequin;
 import io.github.kosmx.emotes.common.opus.OpusPackets;
 import io.github.kosmx.emotes.common.opus.OpusSound;
@@ -124,7 +125,7 @@ public abstract class EmoteSoundInstance implements TickableSoundInstance {
         Minecraft mc = Minecraft.getInstance();
         // The engine refuses a silenced source, and would refuse it all emote long
         if (mc.options.getFinalSoundSourceVolume(SoundSource.PLAYERS) <= 0.0F) return false;
-        if (avatar instanceof UnsafeMannequin) return mc.gui.screen() != null;
+        if (avatar instanceof UnsafeMannequin) return McVersionCompat.INSTANCE.getScreen(mc) != null;
 
         return mc.player != null && !avatar.isRemoved() && !avatar.isInvisibleTo(mc.player);
     }
@@ -151,7 +152,12 @@ public abstract class EmoteSoundInstance implements TickableSoundInstance {
         return SOUND.getLocation();
     }
 
-    @Override
+    // 26.2 SoundInstance#resolve
+    public @Nullable WeighedSoundEvents resolve(@NotNull SoundManager manager) {
+        return getSoundEvent();
+    }
+
+    // 26.3 SoundInstance#getOrResolve
     public @Nullable WeighedSoundEvents getOrResolve(@NotNull SoundManager manager) {
         return getSoundEvent();
     }
@@ -161,7 +167,7 @@ public abstract class EmoteSoundInstance implements TickableSoundInstance {
         return SOUND;
     }
 
-    @Override
+    // 26.3 SoundInstance#getSoundEvent
     public @Nullable WeighedSoundEvents getSoundEvent() {
         return new EmotecraftSoundEvents(SOUND);
     }

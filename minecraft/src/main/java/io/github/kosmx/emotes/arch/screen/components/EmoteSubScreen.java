@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.screen.components;
 
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.gui.widgets.search.ISearchEngine;
 import io.github.kosmx.emotes.arch.library.modals.AcceptPrivacyScreen;
@@ -96,11 +97,11 @@ public abstract class EmoteSubScreen extends PreviewScreen {
             @Override
             public boolean setLastFolder(FolderEntry folder) {
                 if (folder instanceof LibraryFolderEntry libraryFolder && PlatformTools.getConfig().cloudLibraryStatus.get() != LibraryStatus.ENABLED) {
-                    minecraft.gui.setScreen(new AcceptPrivacyScreen(EmoteSubScreen.this, () -> {
+                    McVersionCompat.INSTANCE.setScreen(minecraft, new AcceptPrivacyScreen(EmoteSubScreen.this, () -> {
                         PlatformTools.getConfig().cloudLibraryStatus.set(LibraryStatus.ENABLED);
                         Serializer.INSTANCE.saveConfig();
                         LibraryNotifications.refresh(minecraft); // the library was just enabled
-                        minecraft.gui.setScreen(EmoteSubScreen.this); // Re-show first, then navigate on the now-active screen.
+                        McVersionCompat.INSTANCE.setScreen(minecraft, EmoteSubScreen.this); // Re-show first, then navigate on the now-active screen.
                         setLastFolder(libraryFolder);
                     }));
                     return false;
