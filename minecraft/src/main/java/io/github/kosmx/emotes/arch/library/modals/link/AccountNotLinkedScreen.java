@@ -1,6 +1,6 @@
 package io.github.kosmx.emotes.arch.library.modals.link;
 
-import com.mojang.blaze3d.Blaze3D;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.EmoteLibrary;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
 import net.minecraft.ChatFormatting;
@@ -50,8 +50,8 @@ public class AccountNotLinkedScreen extends BaseModalScreen {
                 ConfirmLinkScreen.confirmLinkNow(this, WEBSITE_URI);
             } else {
                 this.linking = true;
-                Blaze3D.openUri(URI.create(this.link.getUrl()));
-                this.minecraft.gui.setScreen(new AccountLinkPendingScreen(this.backgroundScreen, this.link));
+                McVersionCompat.INSTANCE.openUri(URI.create(this.link.getUrl()));
+                McVersionCompat.INSTANCE.setScreen(this.minecraft, new AccountLinkPendingScreen(this.backgroundScreen, this.link));
             }
         }).width(Button.SMALL_WIDTH).build());
     }

@@ -15,29 +15,29 @@ authors="KosmX, dima_dencep"
 credits="Kale Ko, ZigyTheBird, BoBkiNN"
 description='''${description}'''
 
-[[mixins]]
-config = "emotecraft-arch.mixins.json"
-[[mixins]]
-config = "emotecraft-neo.mixins.json"
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+${graft_neoforge_mixins}
 
 [[dependencies.emotecraft]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3.0.3-beta,)"
+versionRange = "[${neoforge_min},)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.emotecraft]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[${minecraft_version},)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.emotecraft]]
 modId="player_animation_library"
 type="required"
-versionRange="[1.2.6+mc.26.2,)"
+versionRange="[${playeranimlib_min},)"
 ordering="NONE"
 side="BOTH"
 

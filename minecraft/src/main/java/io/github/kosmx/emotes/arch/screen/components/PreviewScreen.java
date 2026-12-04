@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.screen.components;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.PlayerPreview;
 import io.github.kosmx.emotes.common.CommonData;
 import net.minecraft.client.gui.components.Button;
@@ -18,7 +19,7 @@ import java.util.function.Supplier;
 public abstract class PreviewScreen extends Screen {
     protected static final int MAX_PREVIEW_SIZE = 256; // In gui units, so the preview follows the gui scale instead of the window
 
-    protected final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    protected HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     protected Screen lastScreen;
 
     @Nullable
@@ -33,7 +34,7 @@ public abstract class PreviewScreen extends Screen {
 
     @Override
     protected void init() {
-        this.layout.removeChildren(); // The frames accumulate otherwise; widgets below are reused across resizes.
+        this.layout = new HeaderAndFooterLayout(this); // The frames accumulate otherwise; widgets below are reused across resizes.
         this.addTitle();
         this.addPlayerPreview();
         this.addContents();
@@ -109,6 +110,6 @@ public abstract class PreviewScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.lastScreen);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.lastScreen);
     }
 }

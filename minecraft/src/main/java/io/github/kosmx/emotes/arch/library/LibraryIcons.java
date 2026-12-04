@@ -6,9 +6,9 @@ import com.google.common.cache.RemovalNotification;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.McUtils;
 import io.github.kosmx.emotes.server.services.InstanceService;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import org.redlance.emotecraftlibrary.sdk.GameLibraryItem;
@@ -38,7 +38,7 @@ final class LibraryIcons {
             return false;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture.join().texturePath(), x, y, 0.0F, 0.0F, 32, 32, 256, 256, 256, 256);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture.join().texturePath(), x, y, 0.0F, 0.0F, 32, 32, 256, 256, 256, 256);
         return true;
     }
 

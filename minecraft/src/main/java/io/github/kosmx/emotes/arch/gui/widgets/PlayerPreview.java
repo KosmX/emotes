@@ -27,7 +27,7 @@ public class PlayerPreview extends AbstractWidget implements LayoutElement {
     private static final Float2FloatFunction EASING_TRANSFORMER = EasingType.EASE_OUT_QUART.buildTransformer(null);
 
     protected final boolean renderBackground;
-    protected ClientMannequin mannequin;
+    protected UnsafeMannequin mannequin;
 
     protected float animTime = 1.0F;
 
@@ -116,7 +116,7 @@ public class PlayerPreview extends AbstractWidget implements LayoutElement {
         }
     }
 
-    public ClientMannequin getMannequin() {
+    public UnsafeMannequin getMannequin() {
         return this.mannequin;
     }
 

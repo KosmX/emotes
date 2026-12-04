@@ -2,42 +2,46 @@ import me.modmuss50.mpp.ReleaseType
 
 plugins {
     java
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.24"
-    id("xyz.jpenilla.run-paper") version "3.1.0"
+    alias(libs.plugins.paperweight)
+    alias(libs.plugins.runpaper)
     `maven-publish`
-    id("com.gradleup.shadow")
-    id("me.modmuss50.mod-publish-plugin")
-    id("io.papermc.hangar-publish-plugin") version "0.1.4"
+    alias(libs.plugins.shadow)
+    alias(libs.plugins.mpp)
+    alias(libs.plugins.hpp)
 }
 
-base.archivesName = "${project["archives_base_name"]}-${name}-for-MC${project["minecraft_version"]}"
+base.archivesName = "${project["archives_base_name"]}-${name}-for-MC${libs.versions.minecraft261.get()}-${libs.versions.minecraft.get()}"
 version = mod_version
 
 val compileApi = configurations.register("compileApi").get()
 configurations.api.configure { extendsFrom(compileApi) }
 
 dependencies {
-    paperweight.paperDevBundle("${project["minecraft_version"]}+")
+    paperweight.paperDevBundle("${libs.versions.minecraft.get()}+")
 
     compileApi(project(":emotesAssets"))
-    compileApi(project(":emotesMc"))
+    compileApi(project(":emotesMc")) {
+        capabilities {
+            requireCapability("io.github.kosmx.emotes:emotesMc-lib")
+        }
+    }
 
-    compileApi("org.redlance.common-utils:reflect:${project["commonutils_version"]}") {
+    compileApi(libs.commonutils.reflect) {
         isTransitive = false
     }
 }
 
 tasks.runServer {
-    minecraftVersion(project["minecraft_version"])
+    minecraftVersion(libs.versions.minecraft.get())
 }
 
 tasks.processResources {
     inputs.property("version", version)
     inputs.property("description", project["mod_description"])
-    inputs.property("mcversion", project["minecraft_version"])
+    inputs.property("mcversion", libs.versions.minecraft261.get())
 
     filesMatching("paper-plugin.yml") {
-        expand("version" to version, "description" to project["mod_description"], "mcversion" to project["minecraft_version"])
+        expand("version" to version, "description" to project["mod_description"], "mcversion" to libs.versions.minecraft261.get())
     }
 }
 
@@ -45,8 +49,7 @@ tasks.shadowJar {
     configurations = listOf(compileApi)
     archiveClassifier.set("")
 
-    relocate("team.unnamed.mocha", "com.zigythebird.playeranim.lib.mochafloats")
-    relocate("javassist", "com.zigythebird.playeranim.lib.javassist")
+    relocate("org.redlance.mocha", "io.github.kosmx.emotes.bukkit.lib.mochafloats")
     relocate("org.concentus", "io.github.kosmx.emotes.bukkit.lib.concentus")
 
     // Services

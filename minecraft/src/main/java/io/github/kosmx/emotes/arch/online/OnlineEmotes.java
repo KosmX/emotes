@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.online;
 
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.toast.EmotecraftToast;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -40,7 +41,7 @@ public final class OnlineEmotes {
 
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
-            ToastManager manager = minecraft.gui.toastManager();
+            ToastManager manager = McVersionCompat.INSTANCE.getToastManager(minecraft);
             manager.addToast(new EmotecraftToast(manager, ICON, DISPLAY_TIME, TITLE, message));
         });
     }

@@ -1,4 +1,4 @@
-package io.github.kosmx.emotes.arch.mixin;
+package io.github.kosmx.emotes.arch.mixin.mc262plus;
 
 import io.github.kosmx.emotes.arch.online.OnlineEmotes;
 import io.github.kosmx.emotes.arch.online.OnlineNetworkInstance;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Online Emotes runs in singleplayer only while the world is open to LAN. Called on the server thread. */
 @Mixin(IntegratedServer.class)
-public abstract class IntegratedServerMixin {
+public abstract class IntegratedServer262PlusMixin {
     @Inject(method = "publishServer(Lnet/minecraft/server/MinecraftServer$MultiplayerScope;I)Z", at = @At("RETURN"))
     private void emotecraft$onPublishServer(MinecraftServer.MultiplayerScope scope, int port, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValue()) Minecraft.getInstance().execute(OnlineEmotes::connect);

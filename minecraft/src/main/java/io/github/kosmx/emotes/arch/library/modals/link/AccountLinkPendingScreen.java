@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.library.modals.link;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.EmoteLibrary;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
 import net.minecraft.client.gui.components.Button;
@@ -75,12 +76,12 @@ public class AccountLinkPendingScreen extends BaseModalScreen implements LinkLis
     @Override
     public void onApproved(String account) {
         this.approved = true;
-        this.minecraft.gui.setScreen(new AccountLinkConfirmScreen(this.backgroundScreen, this.link, account));
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, new AccountLinkConfirmScreen(this.backgroundScreen, this.link, account));
     }
 
     @Override
     public void onRefused() {
-        this.minecraft.gui.setScreen(new AccountLinkFailedScreen(this.backgroundScreen));
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, new AccountLinkFailedScreen(this.backgroundScreen));
     }
 
     @Override

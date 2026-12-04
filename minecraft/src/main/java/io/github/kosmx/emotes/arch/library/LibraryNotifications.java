@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.library;
 
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.toast.EmotecraftToast;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -102,7 +103,7 @@ public final class LibraryNotifications implements NotificationListener {
     public void onNotification(NotificationDto notification) {
         if (notification.getRead()) return; // already seen — a reconnect replaying it shouldn't toast again
 
-        ToastManager toastManager = Minecraft.getInstance().gui.toastManager();
+        ToastManager toastManager = McVersionCompat.INSTANCE.getToastManager(Minecraft.getInstance());
         toastManager.addToast(new EmotecraftToast(toastManager, LibraryFolderEntry.EMOTECRAFT_LIBRARY_ICON, DISPLAY_TIME,
                 McUtils.fromJson(notification.getTitle()), McUtils.fromJson(notification.getBody())
         ));

@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.screen.ConfigScreen;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.library.LibraryModals;
@@ -79,7 +80,7 @@ public class EmoteMenu extends EmoteSubScreen implements FastChooseController {
         }).width(Button.SMALL_WIDTH).build());
         this.setKeyButton.active = false;
 
-        this.keyBindsButton = rowHelper.addChild(Button.builder(KEYBINDS, _ -> this.minecraft.gui.setScreen(new KeyBindsMenu(this)))
+        this.keyBindsButton = rowHelper.addChild(Button.builder(KEYBINDS, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new KeyBindsMenu(this)))
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
@@ -120,7 +121,7 @@ public class EmoteMenu extends EmoteSubScreen implements FastChooseController {
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
-        linearLayout.addChild(Button.builder(EmoteMenu.OPTIONS, _ -> this.minecraft.gui.setScreen(new ConfigScreen(this)))
+        linearLayout.addChild(Button.builder(EmoteMenu.OPTIONS, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new ConfigScreen(this)))
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
@@ -210,13 +211,13 @@ public class EmoteMenu extends EmoteSubScreen implements FastChooseController {
 
     @Override
     public boolean isValidClickButton(MouseButtonInfo info) {
-        return (info.button() == InputConstants.MOUSE_BUTTON_LEFT || info.button() == InputConstants.MOUSE_BUTTON_RIGHT) && activeKeyTime == 0;
+        return (info.button() == McVersionCompat.INSTANCE.getMouseButtonLeft() || info.button() == McVersionCompat.INSTANCE.getMouseButtonRight()) && activeKeyTime == 0;
     }
 
     @Override
     public boolean onClick(IChooseElement element, InputWithModifiers event, boolean bl) {
         if (this.activeKeyTime != 0) return false;
-        if (event.input() == InputConstants.MOUSE_BUTTON_RIGHT) {
+        if (event.input() == McVersionCompat.INSTANCE.getMouseButtonRight()) {
             element.clearEmote();
             return true;
         } else if (this.list != null && this.list.getSelected() instanceof EmoteListWidget.EmoteLikeEntry entry) {

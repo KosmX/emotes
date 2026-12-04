@@ -1,0 +1,73 @@
+[versions]
+# Plugins
+jvmdowngrader = "2.0.1"
+graft = "0.2.0"
+shadow = "9.6.1"
+mpp = "2.2.1"
+publish2discord = "1.0.8"
+machete = "2.0.0"
+
+# Toolchain
+minecraft = "26.3"
+minecraft262 = "26.2"
+minecraft261 = "26.1"
+fabricloader = "0.20.1"
+fabricapi = "0.160.5"
+fabricapi262 = "0.160.0"
+fabricapi261 = "0.144.0"
+neoforge = "26.3.0.118"
+neoforge262 = "26.2.0.88"
+neoforge261 = "26.1.0.19-beta"
+
+# Dependencies
+translationfallbacks = "1.2.0+mc.26.1-snapshot-10"
+playeranimlib = "1.2.10+mc.26.x"
+bendablecuboids = "2.0.4+mc.26.2"
+commonutils = "1.3.8"
+redlanceemotes = "2.4.0"
+platformtools = "4.2.2"
+concentus = "1.0.0"
+
+# Third party
+modmenu = "21.0.0-beta.1"
+modmenu262 = "20.0.2"
+modmenu261 = "18.0.0-alpha.8"
+searchables = "1.0.1"
+
+# Geyser Ext
+geyser = "2.11.2-SNAPSHOT"
+
+# Paper Plugin
+paperweight = "2.0.0-beta.24"
+runpaper = "3.1.0"
+hpp = "0.1.4"
+
+# Tests
+junit = "6.1.3"
+
+[libraries]
+playeranimlib-core = { module = "com.zigythebird.playeranim:PlayerAnimationLibCore", version.ref = "playeranimlib" }
+playeranimlib-minecraft = { module = "com.zigythebird.playeranim:minecraft", version.ref = "playeranimlib" }
+
+platformtools-common = { module = "org.redlance.platformtools:common", version.ref = "platformtools" }
+platformtools-referer = { module = "org.redlance.platformtools:referer", version.ref = "platformtools" }
+
+redlanceemotes-sdk = { module = "org.redlance.emotecraftlibrary:game-sdk", version.ref = "redlanceemotes" }
+concentus = { module = "com.plasmoverse:concentus", version.ref = "concentus" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+
+# Geyser Ext
+geyser-core = { module = "org.geysermc.geyser:core", version.ref = "geyser" }
+geyser-standalone = { module = "org.geysermc.geyser:standalone", version.ref = "geyser" }
+commonutils-reflect = { module = "org.redlance.common-utils:reflect", version.ref = "commonutils" }
+
+[plugins]
+graft = { id = "org.redlance.graft", version.ref = "graft" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+jvmdowngrader = { id = "xyz.wagyourtail.jvmdowngrader", version.ref = "jvmdowngrader" }
+mpp = { id = "me.modmuss50.mod-publish-plugin", version.ref = "mpp" }
+publish2discord = { id = "org.redlance.dima_dencep.gradle.PublishToDiscord", version.ref = "publish2discord" }
+machete = { id = "org.redlance.dima_dencep.gradle.machete", version.ref = "machete" }
+paperweight = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight" }
+runpaper = { id = "xyz.jpenilla.run-paper", version.ref = "runpaper" }
+hpp = { id = "io.papermc.hangar-publish-plugin", version.ref = "hpp" }
