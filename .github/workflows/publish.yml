@@ -45,6 +45,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.4.1
         with:
           gradle-version: wrapper
+      - name: Cache Cloche & Paperweight
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/minecraft-codev
+            paper/.gradle/caches/paperweight
+          key: minecraft-codev-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', '**/src/**/resources/*.classtweaker') }}
+          restore-keys: |
+            minecraft-codev-${{ runner.os }}-
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Publish

@@ -46,7 +46,21 @@ jobs:
       with:
         distribution: 'microsoft'
         java-version: '25'
-        cache: 'gradle'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6.4.1
+      with:
+        gradle-version: wrapper
+
+    - name: Cache Cloche & Paperweight
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.gradle/caches/minecraft-codev
+          paper/.gradle/caches/paperweight
+        key: minecraft-codev-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', '**/src/**/resources/*.classtweaker') }}
+        restore-keys: |
+          minecraft-codev-${{ runner.os }}-
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
