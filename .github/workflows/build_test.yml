@@ -31,11 +31,11 @@ jobs:
         if [ -d "paper/build/libs" ]; then
           cp paper/build/libs/*.jar artifacts/
         fi
-        if [ -d "minecraft/fabric/build/libs" ]; then
-          cp minecraft/fabric/build/libs/*.jar artifacts/
+        if [ -d "minecraft/build/libs" ]; then
+          find minecraft/build/libs -maxdepth 1 -name 'emotecraft-for-MC*.jar' ! -name '*-fat.jar' -exec cp {} artifacts/ \;
         fi
-        if [ -d "minecraft/neoforge/build/libs" ]; then
-          cp minecraft/neoforge/build/libs/*.jar artifacts/
+        if [ -d "geyser/build/libs" ]; then
+          find geyser/build/libs -maxdepth 1 -name 'emotecraft-geyser-*.jar' ! -name '*-dev.jar' ! -name '*-shaded.jar' ! -name '*-downgraded.jar' ! -name '*-sources.jar' -exec cp {} artifacts/ \;
         fi
     - uses: actions/upload-artifact@v7
       with:

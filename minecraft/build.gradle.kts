@@ -178,6 +178,11 @@ graft {
 
 val universal = graft.combined("universal")
 
+// Avoid parallel Cloche downloads of the same MC 26.1 jar colliding on a cold CI cache
+tasks.matching { it.name.startsWith("resolve261") }.configureEach {
+    mustRunAfter(":emotesMc:resolveCommon")
+}
+
 publishMods {
     modLoaders.add("fabric")
     modLoaders.add("neoforge")
