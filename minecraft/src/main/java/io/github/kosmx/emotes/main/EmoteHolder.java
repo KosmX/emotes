@@ -1,17 +1,17 @@
 package io.github.kosmx.emotes.main;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.zigythebird.playeranim.util.AnimationImageTexture;
 import com.zigythebird.playeranim.util.ClientUtil;
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
 import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.api.proxy.INetworkInstance;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.common.CommonData;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
 import io.github.kosmx.emotes.main.network.ClientEmotePlay;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -20,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -32,9 +31,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -123,21 +119,14 @@ public class EmoteHolder implements Supplier<UUID> {
     }
 
     public @Nullable Identifier getIconIdentifier() {
-        if (this.emote.data().getBinary("iconData") instanceof ByteBuffer buff && this.iconIdentifier == null) {
-            registerIcon(buff);
-        }
-        return this.iconIdentifier;
-    }
-
-    private void registerIcon(ByteBuffer buffer) {
-        RenderSystem.assertOnRenderThread();
-
-        try (InputStream stream = new ByteArrayInputStream(MathHelper.safeGetBytesFromBuffer((buffer)))) {
-            this.iconIdentifier = McUtils.newIdentifier("icon/" + hashCode());
-
-            Minecraft.getInstance().getTextureManager().register(this.iconIdentifier,
-                    new DynamicTexture(this.iconIdentifier::toString, NativeImage.read(stream))
-            );
+        try {
+            if (this.iconIdentifier == null && this.emote.data().getImage("iconData") instanceof AnimationImage image) {
+                Identifier identifier = McUtils.newIdentifier("icon/" + hashCode());
+                Minecraft.getInstance().getTextureManager().register(identifier,
+                        AnimationImageTexture.create(identifier::toString, image)
+                );
+                this.iconIdentifier = identifier;
+            }
         } catch (Throwable th) {
             CommonData.LOGGER.warn("Can't open emote {} icon!", emote, th);
             /*if (!PlatformTools.getConfig().neverRemoveBadIcon.get()) {
@@ -145,6 +134,7 @@ public class EmoteHolder implements Supplier<UUID> {
                 this.emote.data().remove("iconData");
             }*/
         }
+        return this.iconIdentifier;
     }
 
     private void closeIcon() {

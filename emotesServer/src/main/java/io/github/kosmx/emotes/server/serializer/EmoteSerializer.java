@@ -1,12 +1,14 @@
 package io.github.kosmx.emotes.server.serializer;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.objects.SongPacket;
 import io.github.kosmx.emotes.common.opus.OpusSound;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
+import org.redlance.smalt.MediaException;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.io.File;
 import java.io.IOException;
@@ -59,15 +61,16 @@ public class EmoteSerializer {
                 }
                 data.put(EmoteSerializer.FILENAME_KEY, fileName);
                 data.data().remove(EmoteSerializer.BUILT_IN_KEY);
+                decodeIcon(data);
             }
 
             Path icon = file.getParent().resolve(baseFileName + ".png");
             if (Files.isRegularFile(icon)) {
                 try (InputStream iconStream = Files.newInputStream(icon)) {
-                    final ByteBuffer byteBuffer = MathHelper.readFromIStream(iconStream);
+                    final AnimationImage image = AnimationImage.decode(iconStream, ImageFormat.PNG);
 
                     for (Animation emote : emotes.values()) { // Avoid lambda
-                        emote.data().put("iconData", byteBuffer);
+                        emote.data().put("iconData", image);
                     }
                 } catch (Throwable th) {
                     CommonData.LOGGER.warn("Error while reading icon: {}", icon.getFileName(), th);
@@ -107,6 +110,19 @@ public class EmoteSerializer {
         } catch (Throwable th) {
             CommonData.LOGGER.warn("Error while importing external emote: {}", file.getFileName(), th);
             return Collections.emptyMap();
+        }
+    }
+
+    /**
+     * Decodes the icon an emote file carries, such as the one Blender exports into the JSON, when the file is read
+     * rather than when the icon is first drawn. An icon that is not a valid PNG or JPEG XL image is dropped.
+     */
+    private static void decodeIcon(ExtraAnimationData data) {
+        try {
+            data.getImage("iconData"); // decodes it once and keeps the image in its place
+        } catch (MediaException | IllegalArgumentException e) {
+            CommonData.LOGGER.warn("Can't read the icon of emote {}", data.name(), e);
+            data.data().remove("iconData");
         }
     }
 

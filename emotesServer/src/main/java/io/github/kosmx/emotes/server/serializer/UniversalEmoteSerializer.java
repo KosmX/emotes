@@ -1,11 +1,11 @@
 package io.github.kosmx.emotes.server.serializer;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.EmotePacket;
 import io.github.kosmx.emotes.common.network.objects.SongPacket;
 import io.github.kosmx.emotes.common.opus.OpusSound;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
 import io.github.kosmx.emotes.server.config.Serializer;
 import io.github.kosmx.emotes.server.serializer.type.*;
@@ -13,6 +13,7 @@ import io.github.kosmx.emotes.server.serializer.type.*;
 import io.github.kosmx.emotes.server.services.InstanceService;
 import org.jetbrains.annotations.Nullable;
 import org.redlance.common.services.ServiceUtils;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -154,10 +155,12 @@ public class UniversalEmoteSerializer {
             for (Animation emote : emotes.values()) {
                 emote.data().put(EmoteSerializer.BUILT_IN_KEY, true);
 
-                InputStream iconStream = UniversalEmoteSerializer.class.getClassLoader().getResourceAsStream("assets/" + CommonData.MOD_ID + "/emotes/" + name + ".png");
-                if (iconStream != null) {
-                    emote.data().put("iconData", MathHelper.readFromIStream(iconStream));
-                    iconStream.close();
+                try (InputStream iconStream = UniversalEmoteSerializer.class.getClassLoader().getResourceAsStream("assets/" + CommonData.MOD_ID + "/emotes/" + name + ".png")) {
+                    if (iconStream != null) {
+                        emote.data().put("iconData", AnimationImage.decode(iconStream, ImageFormat.PNG));
+                    }
+                } catch (Throwable th) { // an icon the mod cannot read should not cost the emote itself
+                    CommonData.LOGGER.warn("Error while reading built-in icon: {}", name, th);
                 }
 
                 try (InputStream soundStream = UniversalEmoteSerializer.class.getClassLoader().getResourceAsStream("assets/" + CommonData.MOD_ID + "/emotes/" + name + ".opus")) {

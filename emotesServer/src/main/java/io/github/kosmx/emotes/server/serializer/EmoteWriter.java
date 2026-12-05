@@ -1,10 +1,12 @@
 package io.github.kosmx.emotes.server.serializer;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import io.github.kosmx.emotes.common.network.objects.SongPacket;
 import io.github.kosmx.emotes.common.opus.OpusSound;
 import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.server.serializer.type.IWriter;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -30,13 +32,12 @@ public class EmoteWriter {
         if (format.onlyEmoteFile()) {
             String fileName = EmoteSerializer.getBaseName(file.getFileName().toString());
 
-            if (animation.data().getBinary("iconData") instanceof ByteBuffer iconData) {
+            if (animation.data().getImage("iconData") instanceof AnimationImage icon) {
                 Path iconPath = exportDir.resolve(fileName + ".png");
                 if (Files.exists(iconPath)) throw new FileAlreadyExistsException(iconPath.toString());
 
                 try (OutputStream iconStream = Files.newOutputStream(iconPath)) {
-                    iconStream.write(MathHelper.safeGetBytesFromBuffer(iconData));
-                    iconStream.flush();
+                    icon.write(ImageFormat.PNG, iconStream);
                 }
             }
 
