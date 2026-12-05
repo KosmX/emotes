@@ -1,7 +1,7 @@
 [versions]
 # Plugins
 jvmdowngrader = "2.0.1"
-graft = "0.2.0"
+graft = "0.2.1"
 shadow = "9.6.1"
 mpp = "2.2.1"
 publish2discord = "1.0.8"
