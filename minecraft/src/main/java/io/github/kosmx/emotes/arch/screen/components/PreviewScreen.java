@@ -36,10 +36,10 @@ public abstract class PreviewScreen extends Screen {
     protected void init() {
         this.layout = new HeaderAndFooterLayout(this); // The frames accumulate otherwise; widgets below are reused across resizes.
         this.addTitle();
-        this.addPlayerPreview();
         this.addContents();
         this.addFooter();
         this.layout.visitWidgets(this::addRenderableWidget);
+        this.addPlayerPreview(); // After the contents: a list's background spans the whole width and is drawn over what comes before it
         this.repositionElements();
     }
 
