@@ -1,10 +1,11 @@
 package io.github.kosmx.emotes.main;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.zigythebird.playeranim.util.AnimationImageTexture;
 import com.zigythebird.playeranim.util.ClientUtil;
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
 import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import io.github.kosmx.emotes.PlatformTools;
@@ -19,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -30,11 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.redlance.platformtools.webp.decoder.DecodedImage;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -124,8 +120,12 @@ public class EmoteHolder implements Supplier<UUID> {
 
     public @Nullable Identifier getIconIdentifier() {
         try {
-            if (this.emote.data().getImage("iconData") instanceof DecodedImage image && this.iconIdentifier == null) {
-                registerIcon(image.toPng());
+            if (this.iconIdentifier == null && this.emote.data().getImage("iconData") instanceof AnimationImage image) {
+                Identifier identifier = McUtils.newIdentifier("icon/" + hashCode());
+                Minecraft.getInstance().getTextureManager().register(identifier,
+                        AnimationImageTexture.create(identifier::toString, image)
+                );
+                this.iconIdentifier = identifier;
             }
         } catch (Throwable th) {
             CommonData.LOGGER.warn("Can't open emote {} icon!", emote, th);
@@ -135,18 +135,6 @@ public class EmoteHolder implements Supplier<UUID> {
             }*/
         }
         return this.iconIdentifier;
-    }
-
-    private void registerIcon(byte[] buf) throws IOException {
-        RenderSystem.assertOnRenderThread();
-
-        try (InputStream stream = new ByteArrayInputStream(buf)) {
-            this.iconIdentifier = McUtils.newIdentifier("icon/" + hashCode());
-
-            Minecraft.getInstance().getTextureManager().register(this.iconIdentifier,
-                    new DynamicTexture(this.iconIdentifier::toString, NativeImage.read(stream))
-            );
-        }
     }
 
     private void closeIcon() {

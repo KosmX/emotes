@@ -1,13 +1,13 @@
 package io.github.kosmx.emotes.common.network.objects;
 
+import com.zigythebird.playeranimcore.animation.AnimationImage;
+import com.zigythebird.playeranimcore.network.NetworkUtils;
 import io.github.kosmx.emotes.common.network.PacketBound;
 import io.github.kosmx.emotes.common.network.PacketConfig;
 import io.github.kosmx.emotes.common.network.PacketTask;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.netty.buffer.ByteBuf;
-import org.redlance.platformtools.webp.decoder.DecodedImage;
-import org.redlance.platformtools.webp.decoder.PlatformWebPDecoder;
-import org.redlance.platformtools.webp.encoder.PlatformWebPEncoder;
+import io.netty.buffer.ByteBufOutputStream;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.io.IOException;
 import java.util.Set;
@@ -37,12 +37,11 @@ public class EmoteIconPacket extends AbstractNetworkPacket {
             throw new IOException("Invalid icon packet size: " + size);
         }
 
-        byte[] iconData = MathHelper.readBytes(byteBuf, length);
-
-        if (size < 0) { // Negative size = WebP, positive size = PNG
-            config.extraData.put("iconData", PlatformWebPDecoder.INSTANCE.decode(iconData));
-        } else {
-            config.extraData.put("iconData", DecodedImage.fromPng(iconData));
+        if (version >= 0x13) { // Negative size = JPEG XL, positive size = PNG: the file PlayerAnimationLib sends
+            ImageFormat format = size < 0 ? ImageFormat.JXL : ImageFormat.PNG;
+            config.extraData.put("iconData", AnimationImage.read(byteBuf, length, format, NetworkUtils.MAX_TEXTURE_PIXELS));
+        } else { // The PNG file an older version sends as it stored it
+            config.extraData.put("iconData", AnimationImage.decode(byteBuf.readSlice(length).nioBuffer(), ImageFormat.PNG));
         }
     }
 
@@ -50,21 +49,18 @@ public class EmoteIconPacket extends AbstractNetworkPacket {
     public void write(ByteBuf byteBuf, NetData config, byte version) throws IOException {
         assert config.emoteData != null;
 
-        DecodedImage iconData = config.emoteData.data().getImage("iconData");
-        if (iconData == null) {
+        AnimationImage icon = config.emoteData.data().getImage("iconData");
+        if (icon == null) {
             byteBuf.writeInt(0);
             return;
         }
 
-        if (version >= 0x13 && PlatformWebPEncoder.INSTANCE.isAvailable()) {
-            byte[] webpData = PlatformWebPEncoder.INSTANCE.encodeLossless(iconData);
-            byteBuf.writeInt(-webpData.length);
-            byteBuf.writeBytes(webpData);
-        } else {
-            byte[] pngData = iconData.toPng();
-            byteBuf.writeInt(pngData.length);
-            byteBuf.writeBytes(pngData);
-        }
+        ImageFormat format = version >= 0x13 ? icon.network().format() : ImageFormat.PNG;
+        int sizeIndex = byteBuf.writerIndex();
+        byteBuf.writeInt(0);
+        icon.write(format, new ByteBufOutputStream(byteBuf));
+        int length = byteBuf.writerIndex() - sizeIndex - Integer.BYTES;
+        byteBuf.setInt(sizeIndex, format == ImageFormat.JXL ? -length : length);
     }
 
     @Override
