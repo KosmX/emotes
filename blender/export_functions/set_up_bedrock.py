@@ -9,9 +9,13 @@ from mathutils import Vector
 DEFAULT_BONES = [
     "body", "head", "left_arm", "left_leg", "right_arm",
     "right_leg", "torso", "left_arm_bend", "left_leg_bend",
-    "right_arm_bend", "right_leg_bend", "torso_bend", "right_item",
+    "right_arm_bend", "right_leg_bend", "right_item",
     "left_item", "cape", "cape_bend",
 ]
+
+BENDABLE_BONES = {
+    "left_arm", "left_leg", "right_arm", "right_leg", "torso", "cape",
+}
 
 
 def uuid7():
@@ -133,6 +137,8 @@ def get_bezier_args(keyframe, mode, multiplier, flat_left=False):
     if mode == "position":
         handle_left_y *= 4
         handle_right_y *= 4
+    # The game converts rotation handles from degrees, but takes bend handles as radians as they are
+    # (bend values themselves are still in degrees).
     if mode == "rotation":
         handle_left_y = math.degrees(handle_left_y)
         handle_right_y = math.degrees(handle_right_y)
@@ -222,7 +228,7 @@ def write_mode(bone_name: str, mode: str, animation_data, rig_object, default_bo
     """Build the Bedrock animation dict for one bone's position/rotation/scale/bend channel."""
     value_precision = rig_object.animation_data.action.emote.value_precision
     if mode == 'bend':
-        if f"{bone_name}_bend" not in default_bones:
+        if bone_name not in BENDABLE_BONES:
             return None
 
         mode_dict = fcurves_to_mode_dict(animation_data[f"{bone_name}_bend"]["rotation"], is_bend=True)
@@ -333,39 +339,40 @@ def create_emote(rig_object, export_bones, animation_data):
         "description": action.emote.description,
         "bages": badges,
         "uuid": uuid7(),
-#        "applyBendToOtherBones": True,
     }
     emote["animations"][action.name]["bones"] = {}
 
     print("Figuring out the custom bones...")
     default_bones = DEFAULT_BONES
+    model = emote["animations"][action.name]["model"]
+    parents = emote["animations"][action.name]["parents"]
     original_mode = rig_object.mode
     try:
         bpy.ops.object.mode_set(mode='EDIT')
         for bone in rig_object.data.edit_bones:
-            if bone.name not in export_bones or bone.name in default_bones or "_vanilla" in bone.name:
+            if bone.name not in export_bones or "_vanilla" in bone.name or (bone.name in default_bones and bone.name.endswith("_bend")):
                 continue
-            pivot = bone.head
-            pivot = [-pivot[0] * 4, pivot[2] * 4, pivot[1] * 4]
-            emote["animations"][action.name]["model"][bone.name] = {"pivot": pivot}
+            if bone.name not in default_bones:
+                pivot = bone.head
+                pivot = [-pivot[0] * 4, pivot[2] * 4, pivot[1] * 4]
+                model[bone.name] = {"pivot": pivot}
 
-            for child in bone.children:
-                if child.name in export_bones:
-                    if "_vanilla" in child.name:
-                        continue
-                    emote["animations"][action.name]["parents"][child.name] = bone.name
+            if bone.parent is not None and bone.parent.name in export_bones and bone.parent.name != "body" and "_vanilla" not in bone.parent.name:
+                parents[bone.name] = bone.parent.name
 
         print("Fixing animation data for bedrock...")
+        is_vanilla = rig_object.pose.bones["settings"]["vanilla"]
+        pose_bone_names = {b.name for b in rig_object.pose.bones}
         for bone_name in export_bones:
-            if "_bend" in bone_name or "_vanilla" in bone_name:
+            if "_vanilla" in bone_name or (bone_name in default_bones and bone_name.endswith("_bend")):
                 continue
 
-            if bone_name not in [b.name for b in rig_object.pose.bones]:
+            if bone_name not in pose_bone_names:
                 print(bone_name, "doesn't exist!")
                 continue
             bone_anim = {}
             for mode in ["position", "rotation", "bend", "scale"]:
-                if rig_object.pose.bones["settings"]["vanilla"] and mode == "bend":
+                if is_vanilla and (mode == "bend" or (bone_name == "torso_bend" and mode == "rotation")):
                     continue
 
                 k = write_mode(bone_name, mode, animation_data, rig_object, default_bones, export_bones)

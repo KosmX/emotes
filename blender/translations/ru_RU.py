@@ -11,7 +11,7 @@ MESSAGES = {
     "Hold on last frame": "Удерживать на последнем кадре",
     "Keep the animation on the last frame after it was played": "Оставлять анимацию на последнем кадре после проигрывания",
     "Name": "Имя",
-    "Uses the active action's name if left blank": "Использует название текущего экшена, если поле пустое"
+    "Uses the active action's name if left blank": "Использует название текущего экшена, если поле пустое",
     "Description": "Описание",
     "Author": "Автор",
     "Baking Error Threshold": "Допуск ошибки запекания",

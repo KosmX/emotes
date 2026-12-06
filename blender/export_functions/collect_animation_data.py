@@ -561,10 +561,13 @@ def collect_animation_data(rig_object, export_bones):
             bpy.ops.object.select_all(action='DESELECT')
             rig_object.select_set(True)
 
+            bones_to_collect = list(export_bones)
             for bone in ("left_arm", "right_arm", "left_leg", "right_leg"):
-                export_bones.append(bone + "_vanilla")
+                bones_to_collect.append(bone + "_vanilla")
             for bone in ("left_arm", "right_arm", "left_leg", "right_leg", "torso", "cape"):
-                export_bones.append(bone + "_bend")
+                bend_bone = bone + "_bend"
+                if bend_bone not in bones_to_collect:
+                    bones_to_collect.append(bend_bone)
 
             with _all_bone_collections_visible(rig_object.data):
                 bpy.ops.object.mode_set(mode='POSE')
@@ -591,10 +594,10 @@ def collect_animation_data(rig_object, export_bones):
                 vanilla_name = f"{bone}_vanilla"
                 return vanilla_name if is_vanilla and vanilla_name in pose_bone_names else bone
 
-            convert_baked_rotation_order(rig_object, baked_channelbag, {resolve_vanilla_bone(b) for b in export_bones})
+            convert_baked_rotation_order(rig_object, baked_channelbag, {resolve_vanilla_bone(b) for b in bones_to_collect})
 
             baked_animation_data = _collect_bone_fcurves(
-                baked_channelbag.fcurves, pose_bone_names, export_bones,
+                baked_channelbag.fcurves, pose_bone_names, bones_to_collect,
                 resolve_vanilla_bone, warn_missing=True,
             )
 
@@ -603,7 +606,7 @@ def collect_animation_data(rig_object, export_bones):
             channelbag = anim_utils.action_get_channelbag_for_slot(work_action, work_slot)
 
             animation_data = _collect_bone_fcurves(
-                channelbag.fcurves, pose_bone_names, export_bones,
+                channelbag.fcurves, pose_bone_names, bones_to_collect,
                 lambda bone: bone, warn_missing=False,
             )
 

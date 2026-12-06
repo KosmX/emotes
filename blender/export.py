@@ -13,7 +13,7 @@ EXPORT_BONES = [
     "head",
     "left_arm", "right_arm",
     "left_leg", "right_leg",
-    "waist", "torso", "cape",
+    "waist", "torso", "torso_bend", "cape",
     "left_item", "right_item",
 ]
 
