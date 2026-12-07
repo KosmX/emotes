@@ -31,6 +31,23 @@ class ActionBadge(PropertyGroup):
     )
 
 
+def _on_action_model_enabled_update(self, context):
+    custom_models = _get_custom_models_module()
+    if custom_models is None:
+        return
+    rig = custom_models.get_rig(context)
+    if rig is None or rig.animation_data is None:
+        return
+    action = rig.animation_data.action
+    if action is not None and getattr(self, "id_data", None) == action:
+        custom_models.sync_model_visibility(rig, action)
+
+
+class ActionCustomModelRef(PropertyGroup):
+    bone_name: StringProperty()
+    enabled: BoolProperty(default=True, update=_on_action_model_enabled_update)
+
+
 class ActionMetadata(PropertyGroup):
 
     hold_on_last_frame: BoolProperty(
@@ -59,6 +76,10 @@ class ActionMetadata(PropertyGroup):
         type=ActionBadge
     )
 
+    custom_models: CollectionProperty(
+        type=ActionCustomModelRef
+    )
+
     baking_error_threshold: FloatProperty(
         name="Baking Error Threshold",
         default=0.001,
@@ -74,6 +95,12 @@ class ActionMetadata(PropertyGroup):
         min=0,
         max=8,
         description="How many digits after the dot to keep in values"
+    )
+
+    export_modifiers_as_molang: BoolProperty(
+        name="Modifiers as MoLang",
+        default=True,
+        description="Export Generator and Built-in Function curve modifiers as MoLang expressions instead of baking them into keyframes"
     )
     emote_save_path: StringProperty(
         name="",
@@ -119,6 +146,21 @@ def _active_action(context):
     return obj.animation_data.action
 
 
+_custom_models_module = None
+
+
+def _get_custom_models_module(reload=False):
+    global _custom_models_module
+    if _custom_models_module is not None and not reload:
+        return _custom_models_module
+    cm_text = bpy.data.texts.get("custom_models.py")
+    if cm_text is None:
+        _custom_models_module = None
+        return None
+    _custom_models_module = cm_text.as_module()
+    return _custom_models_module
+
+
 def draw_emote_settings(self, context):
     action = _active_action(context)
     if action is None:
@@ -150,12 +192,46 @@ def draw_emote_settings(self, context):
         op = row.operator("action.remove_badge", text="", icon='X')
         op.index = i
 
+    custom_models = _get_custom_models_module()
+    if custom_models is not None:
+        rig = custom_models.get_rig(context)
+        roots = custom_models.get_model_root_bones(rig)
+        cm_box = layout.box()
+        cm_box.label(text="Custom Models", icon='OBJECT_DATA')
+        if not roots:
+            cm_box.label(text="No custom models in scene")
+            cm_box.label(text="Add in 3D Viewport > N > Emote", icon='INFO')
+        else:
+            for bone in roots:
+                enabled = custom_models.is_model_enabled_for_action(action, bone.name)
+                mtype = bone.get("pal_model_type", "vanilla")
+                label_suffix = bone.get("pal_model_parent") if mtype == "vanilla" else "cuboid"
+                row = cm_box.row(align=True)
+                op = row.operator(
+                    "emote.toggle_action_model",
+                    text=f"{bone.name} [{label_suffix}]",
+                    icon='CHECKBOX_HLT' if enabled else 'CHECKBOX_DEHLT',
+                    depress=enabled,
+                )
+                op.bone_name = bone.name
+                if custom_models._missing_textures_for_bone(bone):
+                    row.label(text="", icon='ERROR')
+
+            px = custom_models.estimate_action_texture_pixels(rig, action)
+            if px > 0:
+                pct = round(100.0 * px / custom_models.MAX_TEXTURE_PIXELS, 1)
+                cm_box.label(
+                    text=f"Textures: {px:,} / {custom_models.MAX_TEXTURE_PIXELS:,} px ({pct}%)",
+                    icon='ERROR' if px > custom_models.MAX_TEXTURE_PIXELS else 'IMAGE_DATA',
+                )
+
     layout.separator()
 
     layout.label(text="Export")
 
     layout.prop(data, "baking_error_threshold")
     layout.prop(data, "value_precision")
+    layout.prop(data, "export_modifiers_as_molang")
     layout.prop(data, "make_icon")
     layout.prop(data, "include_sound")
 
@@ -229,6 +305,29 @@ class ACTION_OT_export(_ActiveActionOperator):
 # ------------------------------------------------------------
 
 _last_action_per_object = {}
+_last_rig_action_ptr = None
+
+
+def _sync_rig_custom_model_visibility(force=False):
+    global _last_rig_action_ptr
+    custom_models = _get_custom_models_module()
+    if custom_models is None:
+        return
+    rig = custom_models.get_rig()
+    if rig is None:
+        if force:
+            _last_rig_action_ptr = None
+        return
+    action = rig.animation_data.action if rig.animation_data is not None else None
+    ptr = action.as_pointer() if action is not None else 0
+    if not force and ptr == _last_rig_action_ptr:
+        return
+    _last_rig_action_ptr = ptr
+    custom_models.sync_model_visibility(rig, action)
+
+
+def _sync_custom_models_handler(_scene=None, *_args):
+    _sync_rig_custom_model_visibility(force=True)
 
 
 def _track_action_frame_range(scene):
@@ -238,6 +337,8 @@ def _track_action_frame_range(scene):
         return
     if view_layer is None:
         return
+
+    _sync_rig_custom_model_visibility()
 
     obj = view_layer.objects.active
     if obj is None or obj.animation_data is None:
@@ -282,6 +383,7 @@ def _translation_modules():
 
 classes = (
     ActionBadge,
+    ActionCustomModelRef,
     ActionMetadata,
     ACTION_OT_export,
     ACTION_OT_add_badge,
@@ -295,6 +397,9 @@ def _remove_previous_run():
     Each run creates new function objects, so `.remove(func)` can't find the old
     ones — match them by name instead.
     """
+    global _last_rig_action_ptr
+    _last_rig_action_ptr = None
+
     draw_funcs = getattr(DOPESHEET_PT_action.draw, "_draw_funcs", None)
     if draw_funcs is not None:
         draw_funcs[:] = [
@@ -302,10 +407,19 @@ def _remove_previous_run():
             if getattr(f, "__name__", None) != draw_emote_settings.__name__
         ]
 
-    handlers = bpy.app.handlers.depsgraph_update_post
-    for handler in list(handlers):
-        if getattr(handler, "__name__", None) == _track_action_frame_range.__name__:
-            handlers.remove(handler)
+    handler_names = {
+        _track_action_frame_range.__name__,
+        _sync_custom_models_handler.__name__,
+    }
+    for handler_list in (
+        bpy.app.handlers.depsgraph_update_post,
+        bpy.app.handlers.undo_post,
+        bpy.app.handlers.redo_post,
+        bpy.app.handlers.load_post,
+    ):
+        for handler in list(handler_list):
+            if getattr(handler, "__name__", None) in handler_names:
+                handler_list.remove(handler)
 
 
 def register():
@@ -315,6 +429,12 @@ def register():
         module.register()
 
     for cls in classes:
+        existing = getattr(bpy.types, cls.__name__, None)
+        if existing is not None:
+            try:
+                bpy.utils.unregister_class(existing)
+            except Exception:
+                pass
         bpy.utils.register_class(cls)
 
     bpy.types.Action.emote = PointerProperty(
@@ -322,15 +442,41 @@ def register():
     )
     DOPESHEET_PT_action.append(draw_emote_settings)
     bpy.app.handlers.depsgraph_update_post.append(_track_action_frame_range)
+    bpy.app.handlers.undo_post.append(_sync_custom_models_handler)
+    bpy.app.handlers.redo_post.append(_sync_custom_models_handler)
+    bpy.app.handlers.load_post.append(_sync_custom_models_handler)
+
+    cm_mod = _get_custom_models_module(reload=True)
+    if cm_mod is not None:
+        cm_mod.register()
+    _sync_rig_custom_model_visibility(force=True)
 
 
 def unregister():
+    global _custom_models_module, _last_rig_action_ptr
+    cm_mod = _custom_models_module
+    if cm_mod is None:
+        cm_text = bpy.data.texts.get("custom_models.py")
+        if cm_text is not None:
+            cm_mod = cm_text.as_module()
+    if cm_mod is not None:
+        try:
+            cm_mod.unregister()
+        except Exception:
+            pass
+    _custom_models_module = None
+    _last_rig_action_ptr = None
+
     _remove_previous_run()
     _last_action_per_object.clear()
-    del bpy.types.Action.emote
+    if hasattr(bpy.types.Action, "emote"):
+        del bpy.types.Action.emote
 
     for cls in reversed(classes):
-        bpy.utils.unregister_class(cls)
+        try:
+            bpy.utils.unregister_class(cls)
+        except Exception:
+            pass
 
     for module in _translation_modules():
         module.unregister()

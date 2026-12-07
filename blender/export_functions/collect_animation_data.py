@@ -519,13 +519,129 @@ def _collect_bone_fcurves(fcurves, pose_bone_names, export_bones, resolve_bone_n
 
 
 # ------------------------------------------------------------
+# F-Curve modifier extraction for MoLang export
+# ------------------------------------------------------------
+
+MOLANG_MODIFIER_TYPES = frozenset({'GENERATOR', 'FNGENERATOR'})
+
+
+def _snapshot_modifier(mod):
+    """Copy a GENERATOR or FNGENERATOR modifier's parameters into a plain dict."""
+    snap = {
+        "type": mod.type,
+        "use_additive": bool(mod.use_additive),
+        "use_influence": bool(mod.use_influence),
+        "influence": float(mod.influence),
+        "use_restricted_range": bool(mod.use_restricted_range),
+        "frame_start": float(mod.frame_start),
+        "frame_end": float(mod.frame_end),
+        "blend_in": float(mod.blend_in),
+        "blend_out": float(mod.blend_out),
+    }
+    if mod.type == 'GENERATOR':
+        snap["mode"] = mod.mode
+        snap["poly_order"] = int(mod.poly_order)
+        snap["coefficients"] = [float(c) for c in mod.coefficients]
+    elif mod.type == 'FNGENERATOR':
+        snap["function_type"] = mod.function_type
+        snap["amplitude"] = float(mod.amplitude)
+        snap["phase_multiplier"] = float(mod.phase_multiplier)
+        snap["phase_offset"] = float(mod.phase_offset)
+        snap["value_offset"] = float(mod.value_offset)
+    return snap
+
+
+def _is_full_replace_modifier(mod):
+    return (
+        not mod.use_additive
+        and not mod.use_restricted_range
+        and (not mod.use_influence or mod.influence >= 1.0 - 1e-6)
+    )
+
+
+def _base_curve_is_constant(fcurve):
+    """Return True if `fcurve`'s underlying keyframes (modifiers muted) represent a constant value."""
+    kfs = fcurve.keyframe_points
+    if len(kfs) <= 1:
+        return True
+    first_y = kfs[0].co.y
+    last = len(kfs) - 1
+    for i, kf in enumerate(kfs):
+        if abs(kf.co.y - first_y) > 1e-5:
+            return False
+        if kf.interpolation == 'BEZIER':
+            if i > 0 and abs(kf.handle_left.y - kf.co.y) > 1e-5:
+                return False
+            if i < last and abs(kf.handle_right.y - kf.co.y) > 1e-5:
+                return False
+    return True
+
+
+def _extract_molang_plan(fcurve):
+    """Return a MoLang modifier stack plan for `fcurve`, or None if baking is required."""
+    active_mods = [
+        m for m in fcurve.modifiers
+        if not m.mute and m.is_valid
+        and not (m.use_influence and m.influence <= 1e-6)
+        and not (m.use_restricted_range and m.frame_start > m.frame_end)
+    ]
+    if not active_mods:
+        return None
+
+    last_full_idx = None
+    for idx, mod in enumerate(active_mods):
+        if _is_full_replace_modifier(mod):
+            last_full_idx = idx
+    effective = active_mods[last_full_idx:] if last_full_idx is not None else active_mods
+
+    if any(mod.type not in MOLANG_MODIFIER_TYPES for mod in effective):
+        return None
+
+    if _is_full_replace_modifier(effective[0]):
+        kind = "full_replace"
+    elif all(mod.use_additive for mod in effective):
+        kind = "additive_only"
+    else:
+        if not _base_curve_is_constant(fcurve):
+            return None
+        kind = "partial_replace"
+
+    return {
+        "kind": kind,
+        "modifiers": [_snapshot_modifier(m) for m in effective],
+    }
+
+
+def _baked_matches_fcurve(base_fcurve, baked_fcurve, is_rotation, threshold=1e-3):
+    """Verify `baked_fcurve` agrees with `base_fcurve.evaluate` across all baked frames."""
+    if baked_fcurve is None:
+        return True
+    for kf in baked_fcurve.keyframe_points:
+        raw = base_fcurve.evaluate(kf.co.x) if base_fcurve is not None else 0.0
+        diff = abs(kf.co.y - raw)
+        if is_rotation:
+            diff = abs((kf.co.y - raw + math.pi) % (2.0 * math.pi) - math.pi)
+        if diff > threshold:
+            return False
+    return True
+
+
+def _rotation_channels_match_baked(curves, baked_curves, threshold=1e-3):
+    """Verify all 3 rotation axes match baked output modulo 2*pi (catches IK and Euler reorder coupling)."""
+    for ch in (0, 1, 2):
+        if not _baked_matches_fcurve(curves[ch], baked_curves[ch], is_rotation=True, threshold=threshold):
+            return False
+    return True
+
+
+# ------------------------------------------------------------
 # Main entry point
 # ------------------------------------------------------------
 
 def collect_animation_data(rig_object, export_bones):
     """Bake `rig_object`'s active action and merge it with the hand-keyed curves.
 
-    Returns `(animation_data, work_action)`; the caller is responsible for removing
+    Returns `(animation_data, work_action, molang_modifiers)`; the caller is responsible for removing
     `work_action` once it is done reading from it.
     """
     scene = bpy.context.scene
@@ -538,6 +654,7 @@ def collect_animation_data(rig_object, export_bones):
 
         with _restore_action(rig_object) as (original_action, original_slot):
             baking_error_threshold = original_action.emote.baking_error_threshold
+            export_molang = bool(getattr(original_action.emote, "export_modifiers_as_molang", True))
 
             export_frame_start = 0
             export_frame_end = int(scene.frame_end)
@@ -610,12 +727,42 @@ def collect_animation_data(rig_object, export_bones):
                 lambda bone: bone, warn_missing=False,
             )
 
+            molang_modifiers = {}
             for bone, modes in animation_data.items():
+                bone_is_vanilla = is_vanilla and f"{bone}_vanilla" in pose_bone_names
                 for mode, curves in modes.items():
+                    candidate_plans = [
+                        _extract_molang_plan(curve) if (export_molang and not bone_is_vanilla and curve is not None) else None
+                        for curve in curves
+                    ]
+                    rot_ok = False
+                    if mode == "rotation" and any(candidate_plans):
+                        rot_ok = _rotation_channels_match_baked(curves, baked_animation_data[bone][mode])
+
                     for channel, curve in enumerate(curves):
-                        merge_fcurves(curve, baked_animation_data[bone][mode][channel], baking_error_threshold)
-                        bake_unsupported_easing(curve, baking_error_threshold)
+                        plan = candidate_plans[channel]
+                        if plan is not None:
+                            if mode == "rotation":
+                                eligible = rot_ok
+                            elif mode == "position":
+                                eligible = _baked_matches_fcurve(
+                                    curve, baked_animation_data[bone][mode][channel], is_rotation=False
+                                )
+                            else:
+                                eligible = True
+                        else:
+                            eligible = False
+
+                        if eligible:
+                            molang_modifiers[(bone, mode, channel)] = plan
+                            if plan["kind"] != "full_replace":
+                                bake_unsupported_easing(curve, baking_error_threshold)
+                        else:
+                            if plan is not None:
+                                print(f"Baking modifiers on {bone}.{mode}[{channel}] (overridden by IK/constraints/Euler order)")
+                            merge_fcurves(curve, baked_animation_data[bone][mode][channel], baking_error_threshold)
+                            bake_unsupported_easing(curve, baking_error_threshold)
 
             bpy.data.actions.remove(baked_action)
 
-        return animation_data, work_action
+        return animation_data, work_action, molang_modifiers
