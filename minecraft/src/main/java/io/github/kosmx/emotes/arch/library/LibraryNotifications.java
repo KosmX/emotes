@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.library;
 
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.toast.EmotecraftToast;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -102,7 +103,7 @@ public final class LibraryNotifications implements NotificationListener {
     public void onNotification(NotificationDto notification) {
         if (notification.getRead()) return; // already seen — a reconnect replaying it shouldn't toast again
 
-        ToastManager toastManager = Minecraft.getInstance().gui.toastManager();
+        ToastManager toastManager = McVersionCompat.INSTANCE.getToastManager(Minecraft.getInstance());
         toastManager.addToast(new EmotecraftToast(toastManager, LibraryFolderEntry.EMOTECRAFT_LIBRARY_ICON, DISPLAY_TIME,
                 McUtils.fromJson(notification.getTitle()), McUtils.fromJson(notification.getBody())
         ));
@@ -115,10 +116,7 @@ public final class LibraryNotifications implements NotificationListener {
 
     @Override
     public void onError(EmoteLibraryException error, boolean fatal) {
-        if (!fatal) {
-            return; // Transient (network/5xx): the SDK reconnects itself with backoff.
-        }
-
+        if (!fatal) return; // Transient (network/5xx): the SDK reconnects itself with backoff.
         // Fatal (session expired/revoked): the SDK stopped reconnecting. Drop the dead stream and open a fresh
         // one — executeAuthorized re-authorizes on the way, which is exactly what the session needs. Should
         // that fail too, the open's own callback clears the field and leaves it to the next refresh.

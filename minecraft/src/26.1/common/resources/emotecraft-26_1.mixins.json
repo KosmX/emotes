@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.kosmx.emotes.arch.mixin.mc261",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "IntegratedServer261Mixin",
+    "MinecraftScreen261Mixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

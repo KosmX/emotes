@@ -1,13 +1,14 @@
 package io.github.kosmx.emotes.arch.screen.widget;
 
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.screen.utils.PageButton;
+import io.github.kosmx.emotes.arch.screen.widget.preview.elemets.PlayerChooseElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
@@ -46,8 +47,17 @@ public abstract class AbstractFastChooseWidget extends AbstractWidget implements
         this.elements.add(this.backButton);
     }
 
-    @Override
+    // 26.1-26.3
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        extractFastChoose(graphics, mouseX, mouseY, a);
+    }
+
+    // 26.4+
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        extractFastChoose(graphics, 0, 0, 0.0F);
+    }
+
+    private void extractFastChoose(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         int centerX = getX() + getWidth() / 2;
         int centerY = getY() + getHeight() / 2;
 
@@ -61,8 +71,12 @@ public abstract class AbstractFastChooseWidget extends AbstractWidget implements
 
         graphics.text(font, text, centerX - (textWidth / 2), centerY - (font.lineHeight / 2), -1);
 
-        for (Renderable renderable : this.elements) {
-            renderable.extractRenderState(graphics, mouseX, mouseY, a);
+        for (AbstractWidget widget : this.elements) {
+            if (widget instanceof PlayerChooseElement element && element.suppressesHover()) {
+                McVersionCompat.INSTANCE.extractRenderableWithoutMouse(widget, graphics, a);
+            } else {
+                McVersionCompat.INSTANCE.extractRenderable(widget, graphics, mouseX, mouseY, a);
+            }
         }
     }
 

@@ -1,0 +1,131 @@
+package io.github.kosmx.emotes.v26_4;
+
+import io.github.kosmx.emotes.arch.McVersionCompat;
+import io.github.kosmx.emotes.mc263Plus.Mc263PlusVersionCompat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.core.Holder;
+import net.minecraft.core.IdMapper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.Strategy;
+
+import java.util.Optional;
+
+public final class Mc26_4VersionCompat implements Mc263PlusVersionCompat {
+    @Override
+    public Identifier getMenuListBackground() {
+        return Screen.MENU_LIST_BACKGROUND;
+    }
+
+    @Override
+    public Identifier getInworldMenuListBackground() {
+        return Screen.INWORLD_MENU_LIST_BACKGROUND;
+    }
+
+    @Override
+    public ClientLevel getUnsafeClientLevel() {
+        return UnsafeClientLevel264.INSTANCE;
+    }
+
+    @Override
+    public PalettedContainerFactory createPalettedContainerFactory() {
+        return new PalettedContainerFactory(
+                Strategy.createForBlockStates(new IdMapper<>()), Blocks.AIR.defaultBlockState(), null,
+                Holder.direct(null), Strategy.createForNoiseBiomes(new IdMapper<>()), null,
+                Strategy.createForBiomes(new IdMapper<>()), null
+        );
+    }
+
+    @Override
+    public WeighedSoundEvents createEmoteSoundEvents(Sound sound) {
+        return new EmoteSoundEvents264(sound);
+    }
+
+    @Override
+    public void releaseSkinTexture(Identifier texturePath) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.getTextureManager().release(texturePath);
+        TextureResources resources = mc.getSkinManager().skinTextureDownloader.textures.remove(texturePath);
+        if (resources != null) {
+            resources.close();
+        }
+    }
+
+    @Override
+    public boolean hasClickEvent(Component component) {
+        return component.visitUnbounded((style, _) -> Optional.ofNullable(style.getClickEvent()), Style.EMPTY).isPresent();
+    }
+
+    @Override
+    public void extractRenderable(Renderable renderable, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        renderable.extractRenderState(graphics);
+    }
+
+    @Override
+    public void extractRenderableWithoutMouse(Renderable renderable, GuiGraphicsExtractor graphics, float partialTick) {
+        graphics.extractWithoutMouse(() -> renderable.extractRenderState(graphics));
+    }
+
+    @Override
+    public void extractBackgroundScreen(GuiGraphicsExtractor graphics, Screen backgroundScreen, int mouseX, int mouseY, float partialTick) {
+        Screen.extractBackgroundScreen(graphics, backgroundScreen);
+        graphics.nextStratum();
+    }
+
+    @Override
+    public void extractPanorama(Screen screen, GuiGraphicsExtractor graphics, float partialTick) {
+        screen.extractPanorama(graphics);
+    }
+
+    @Override
+    public void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse) {
+        if (followMouse) {
+            EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, scale, yOffset, entity);
+        } else {
+            EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, scale, yOffset, 0.0F, EntityPortraitWidget.extractRenderState(entity));
+        }
+    }
+
+    @Override
+    public void blitGuiTextured(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight);
+    }
+
+    @Override
+    public void blitGuiTextured(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight, color);
+    }
+
+    @Override
+    public void blitGuiTextured(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight);
+    }
+
+    @Override
+    public void blitGuiTexturedSprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int width, int height) {
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height);
+    }
+
+    @Override
+    public void blitGuiTexturedSprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int width, int height, int color) {
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height, color);
+    }
+
+    @Override
+    public boolean isServiceActive() {
+        return McVersionCompat.is264Plus();
+    }
+}

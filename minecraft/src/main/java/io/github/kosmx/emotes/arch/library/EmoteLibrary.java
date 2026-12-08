@@ -7,6 +7,7 @@ import com.mojang.authlib.exceptions.AuthenticationException;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.EmotecraftModPlatform;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.network.EmotePacket;
 import io.github.kosmx.emotes.server.serializer.UniversalEmoteSerializer;
@@ -14,6 +15,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.redlance.emotecraftlibrary.sdk.EmoteLibraryClient;
 import org.redlance.emotecraftlibrary.sdk.EmoteLibraryException;
 import org.redlance.emotecraftlibrary.sdk.JoinServer;
@@ -25,7 +27,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
 
-final class EmoteLibrary implements JoinServer {
+public final class EmoteLibrary implements JoinServer {
     private static final Executor EXECUTOR = Executors.newCachedThreadPool(Thread.ofVirtual()
             .name("emotecraft-library-", 0)
             .factory()
@@ -53,6 +55,10 @@ final class EmoteLibrary implements JoinServer {
 
     private static final EmoteLibrary JOIN_SERVER = new EmoteLibrary();
 
+    private static @Nullable CompletableFuture<Void> lastSignIn; // one sign-in at a time
+
+    private EmoteLibrary() {}
+
     public static <R> CompletableFuture<R> executeAuthorized(Function<EmoteLibraryClient, R> request) {
         return CompletableFuture.supplyAsync(() -> request.apply(EMOTE_LIBRARY_CLIENT), EXECUTOR)
                 .exceptionallyCompose(throwable -> {
@@ -62,7 +68,7 @@ final class EmoteLibrary implements JoinServer {
                             if (PlatformTools.getConfig().cloudLibraryStatus.get() != LibraryStatus.ENABLED) {
                                 throw new EmoteLibraryException("EmoteLibrary not enabled!");
                             }
-                            EMOTE_LIBRARY_CLIENT.authorizeJava(JOIN_SERVER);
+                            signIn().join();
                         }, EXECUTOR).thenApply((_) -> request.apply(EMOTE_LIBRARY_CLIENT)).whenComplete((_, th) -> {
                             if (th != null) CommonData.LOGGER.warn("Failed to send emotecraft library request!", th);
                         });
@@ -72,12 +78,42 @@ final class EmoteLibrary implements JoinServer {
                 });
     }
 
-    /** Closes a stream opened through the client, logging a failure instead of throwing it. */
-    static void close(AutoCloseable closeable) {
-        if (closeable == null) {
-            return; // it never opened
-        }
+    /** Account token for other redlance services; signs in once for it, library terms accepted or not. */
+    public static synchronized CompletableFuture<@Nullable String> getAccountToken() {
+        String token = EMOTE_LIBRARY_CLIENT.getAccountToken();
+        if (token != null || lastSignIn != null && lastSignIn.isDone()) return CompletableFuture.completedFuture(token);
+        return tokenAfter(signIn()); // the first sign-in, or the one on the way
+    }
 
+    /** Signs in for another token after a service turned {@code refused} down, unless one came since. */
+    public static synchronized CompletableFuture<@Nullable String> renewAccountToken(String refused) {
+        String token = EMOTE_LIBRARY_CLIENT.getAccountToken();
+        boolean signingIn = lastSignIn != null && !lastSignIn.isDone();
+        if (!signingIn && token != null && !token.equals(refused)) return CompletableFuture.completedFuture(token);
+        return tokenAfter(signIn());
+    }
+
+    /** Signs in, or joins the sign-in on the way: two at once would take the account's Mojang session from each other. */
+    private static synchronized CompletableFuture<Void> signIn() {
+        if (lastSignIn == null || lastSignIn.isDone()) {
+            lastSignIn = CompletableFuture.runAsync(() -> EMOTE_LIBRARY_CLIENT.authorizeJava(JOIN_SERVER), EXECUTOR);
+        }
+        return lastSignIn;
+    }
+
+    private static CompletableFuture<@Nullable String> tokenAfter(CompletableFuture<Void> signIn) {
+        return signIn.handle((_, throwable) -> {
+            // An unlinked account gets no library session, but its token comes with the answer all the same
+            if (throwable != null && !(unwrap(throwable) instanceof EmoteLibraryException.AccountNotLinked)) {
+                CommonData.LOGGER.warn("Failed to get the EmotecraftLibrary account token!", unwrap(throwable));
+            }
+            return EMOTE_LIBRARY_CLIENT.getAccountToken();
+        });
+    }
+
+    /** Closes a stream opened through the client, logging a failure instead of throwing it. */
+    public static void close(AutoCloseable closeable) {
+        if (closeable == null) return; // it never opened
         try {
             closeable.close();
         } catch (Exception e) {
@@ -102,7 +138,7 @@ final class EmoteLibrary implements JoinServer {
         try {
             Minecraft mc = Minecraft.getInstance();
             User user = mc.getUser();
-            mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+            McVersionCompat.INSTANCE.joinServer(mc, user.getProfileId(), user.getAccessToken(), serverId);
             return user.getName();
         } catch (AuthenticationException e) {
             throw new EmoteLibraryException.AuthFailed(EmoteLibraryException.reason(e), e);

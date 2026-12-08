@@ -34,9 +34,9 @@ public class SerializableConfig {
          */
         final String name, oldConfig;
         T value;
-        final T defaultValue;
+        public final T defaultValue;
         final public boolean hasTooltip;
-        final boolean isHidden;
+        public final boolean isHidden;
 
         public ConfigEntry(String name, String oldconfig, T defVal, boolean hasTooltip, List<ConfigEntry<?>> collection, boolean hidden) {
             this.name = name;
@@ -83,10 +83,6 @@ public class SerializableConfig {
         public void resetToDefault() {
             this.value = this.defaultValue;
         }
-
-        public boolean showEntry() {
-            return !isHidden;
-        }
     }
 
     public static class FloatConfigEntry extends NumberConfigEntry<Float> {
@@ -101,6 +97,17 @@ public class SerializableConfig {
         @Override
         public Float fromDouble(double value) {
             return (float) value;
+        }
+    }
+
+    public static class LongConfigEntry extends NumberConfigEntry<Long> {
+        public LongConfigEntry(String name, Long defVal, boolean hasTooltip, List<ConfigEntry<?>> collection, Long min, Long max) {
+            super(name, defVal, hasTooltip, collection, min, max);
+        }
+
+        @Override
+        public Long fromDouble(double value) {
+            return (long) value;
         }
     }
 

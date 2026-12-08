@@ -7,10 +7,10 @@ plugins {
 version = mod_version
 
 dependencies {
-    api("com.zigythebird.playeranim:PlayerAnimationLibCore:${project["playeranimlib_version"]}")
-    api("net.raphimc:NoteBlockLib:${project["noteblocklib_version"]}")
+    api(libs.playeranimlib.core)
+    api(libs.concentus)
 
-    testImplementation(platform("org.junit:junit-bom:6.1.2"))
+    testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter-api")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -18,6 +18,12 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.jar {
+    manifest {
+        attributes("FMLModType" to "GAMELIBRARY")
+    }
 }
 
 //-------- publishing --------

@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.gui.toast;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.kosmx.emotes.arch.screen.utils.EmotecraftTexture;
 import io.github.kosmx.emotes.arch.screen.utils.WidgetOutliner;
 import io.github.kosmx.emotes.mc.McUtils;
@@ -8,8 +9,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.Toast;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -133,11 +134,11 @@ public class EmotecraftToast implements Toast {
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, @NonNull Font font, long fullyVisibleForMs) {
         Identifier background = EmotecraftTexture.MENU_LIST_BACKGROUND.identifier(Minecraft.getInstance().level != null);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, background, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, background, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
         WidgetOutliner.extractOutline(graphics, 0, 0, this.width, this.height, -1);
 
         // Source and texture size are equal, so the icon maps whole onto the square whatever its resolution.
-        graphics.blit(RenderPipelines.GUI_TEXTURED, this.icon, PADDING, PADDING, 0.0F, 0.0F,
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, this.icon, PADDING, PADDING, 0.0F, 0.0F,
                 this.iconSize, this.iconSize, this.iconSize, this.iconSize, this.iconSize, this.iconSize
         );
 

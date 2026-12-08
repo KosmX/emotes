@@ -6,7 +6,6 @@ classes/
 .out/
 
 #IDEA
-.idea/
 *.iml
 *.ipr
 *.iws
@@ -20,6 +19,7 @@ bin/
 
 #fabric
 run/
+logs/
 
 #project junk
 quark api.txt

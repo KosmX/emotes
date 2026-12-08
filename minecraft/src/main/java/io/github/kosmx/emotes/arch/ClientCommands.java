@@ -1,16 +1,14 @@
 package io.github.kosmx.emotes.arch;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.main.network.ClientEmotePlay;
 import io.github.kosmx.emotes.mc.EmoteArgumentProvider;
+import io.github.kosmx.emotes.mc.services.ICommandCompatService;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
 import java.util.Map;
@@ -26,13 +24,15 @@ import static net.minecraft.commands.Commands.literal;
 public class ClientCommands {
     public static final Component FORCED = Component.translatable("emotecraft.cant.override.forced");
 
-    @SuppressWarnings({"unchecked","unused"})
+    @SuppressWarnings({"unchecked", "unused"})
     public static <T> void register(CommandDispatcher<T> dispatcher, CommandBuildContext registryAccess) {
+        ICommandCompatService commands = ICommandCompatService.INSTANCE;
         dispatcher.register((LiteralArgumentBuilder<T>) literal("emotes-client")
                 .then(literal("play")
-                        .then(argument("emote", StringArgumentType.string()).suggests(new EmoteArgumentProvider(ClientCommands::getEmotes))
+                        .then(argument("emote", commands.stringArgument())
+                                .suggests(commands.clientEmoteSuggestions(ClientCommands::getEmotes))
                                 .executes(ctx -> {
-                                    if (!ClientEmotePlay.clientStartLocalEmote(EmoteArgumentProvider.getEmote(getEmotes(ctx), ctx, "emote"))) {
+                                    if (!ClientEmotePlay.clientStartLocalEmote(EmoteArgumentProvider.getEmote(getEmotes(), ctx, "emote"))) {
                                         throw new SimpleCommandExceptionType(FORCED).create();
                                     }
                                     return 0;
@@ -51,7 +51,7 @@ public class ClientCommands {
         );
     }
 
-    private static Map<UUID, Animation> getEmotes(CommandContext<CommandSourceStack> context) {
+    private static Map<UUID, Animation> getEmotes() {
         return EmoteHolder.list.entrySet().stream().collect(Collectors.toMap(
                 Map.Entry::getKey, entry -> entry.getValue().emote
         ));

@@ -2,15 +2,9 @@ package io.github.kosmx.emotes.common.tools;
 
 import io.netty.buffer.ByteBuf;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 public class MathHelper {
-    public static ByteBuffer readFromIStream(InputStream stream) throws IOException {
-        return ByteBuffer.wrap(stream.readAllBytes());
-    }
-
     /**
      * If {@link ByteBuffer} is wrapped, it is safe to get the array
      * but if is direct manual read is required.
@@ -27,7 +21,11 @@ public class MathHelper {
     }
 
     public static byte[] readBytes(ByteBuf buf) {
-        byte[] bytes = new byte[buf.readableBytes()];
+        return readBytes(buf, buf.readableBytes());
+    }
+
+    public static byte[] readBytes(ByteBuf buf, int size) {
+        byte[] bytes = new byte[size];
         buf.readBytes(bytes);
         return bytes;
     }

@@ -3,19 +3,20 @@ package io.github.kosmx.emotes.arch;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.library.LibraryNotifications;
+import io.github.kosmx.emotes.arch.online.OnlineNetworkInstance;
 import io.github.kosmx.emotes.arch.screen.ingame.FastMenuScreen;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.main.config.ClientConfig;
 import io.github.kosmx.emotes.main.network.BaseClientNetwork;
 import io.github.kosmx.emotes.main.network.ClientEmotePlay;
+import io.github.kosmx.emotes.main.network.ClientPacketManager;
 import io.github.kosmx.emotes.mc.McUtils;
 import io.github.kosmx.emotes.server.config.Serializer;
 import io.github.kosmx.emotes.server.serializer.UniversalEmoteSerializer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -24,16 +25,17 @@ public class EmotecraftClientMod {
     protected static final KeyMapping.Category KEYBIND_CATEGORY = KeyMapping.Category.register(McUtils.newIdentifier("keybinding")); // key.category.emotecraft.keybinding
 
     public static final KeyMapping OPEN_MENU_KEY = new KeyMapping(
-            "key.emotecraft.fastchoose", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, KEYBIND_CATEGORY
+            "key.emotecraft.fastchoose", McVersionCompat.INSTANCE.getKeyB(), KEYBIND_CATEGORY
     );
     public static final KeyMapping STOP_EMOTE_KEY = new KeyMapping(
-            "key.emotecraft.stop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KEYBIND_CATEGORY
+            "key.emotecraft.stop", InputConstants.UNKNOWN.getValue(), KEYBIND_CATEGORY
     );
 
     private static int tick = 0;
 
     protected void onInitializeClient() {
         EmotecraftClientMod.loadEmotes();
+        ClientPacketManager.registerProxyInstance(OnlineNetworkInstance.INSTANCE);
     }
 
     protected void onClientStarted(Minecraft minecraft) {
@@ -49,13 +51,15 @@ public class EmotecraftClientMod {
 
         if (OPEN_MENU_KEY.consumeClick()) {
             if(PlatformTools.getConfig().alwaysOpenEmoteScreen.get() || minecraft.player == minecraft.getCameraEntity()) {
-                minecraft.gui.setScreen(new FastMenuScreen(null));
+                McVersionCompat.INSTANCE.setScreen(minecraft, new FastMenuScreen(null));
             }
         }
 
         if (STOP_EMOTE_KEY.consumeClick()) {
             ClientEmotePlay.clientStopLocalEmote();
         }
+
+        OnlineNetworkInstance.INSTANCE.tick(minecraft);
     }
 
     public static CompletableFuture<Void> loadEmotes() {

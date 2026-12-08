@@ -1,12 +1,11 @@
 classTweaker v1 official
 # Gui
 accessible class net/minecraft/client/gui/screens/packs/PackSelectionScreen$Watcher
-accessible field net/minecraft/client/gui/components/AbstractSelectionList MENU_LIST_BACKGROUND Lnet/minecraft/resources/Identifier;
-accessible field net/minecraft/client/gui/components/AbstractSelectionList INWORLD_MENU_LIST_BACKGROUND Lnet/minecraft/resources/Identifier;
+accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/List;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage PAGE_FORWARD_SPRITES Lnet/minecraft/client/gui/components/WidgetSprites;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage PAGE_BACKWARD_SPRITES Lnet/minecraft/client/gui/components/WidgetSprites;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent SEARCH_HINT Lnet/minecraft/network/chat/Component;
-extendable method net/minecraft/client/gui/components/AbstractWidget extractRenderState (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+accessible class net/minecraft/client/OptionInstance$ValueSet
 extendable class net/minecraft/client/OptionInstance$SliderableValueSet
 accessible method net/minecraft/client/gui/components/AbstractSelectionList clearEntries ()V
 accessible field net/minecraft/client/gui/components/toasts/SystemToast MAX_LINE_SIZE I
@@ -15,7 +14,6 @@ accessible field net/minecraft/client/gui/components/toasts/ToastManager SLOT_CO
 
 # EmotecraftLibrary
 accessible field net/minecraft/client/resources/SkinManager skinTextureDownloader Lnet/minecraft/client/renderer/texture/SkinTextureDownloader;
-accessible field net/minecraft/client/gui/screens/friends/FriendsOverlayScreen BACKGROUND_SPRITE Lnet/minecraft/resources/Identifier;
 
 # Mannequins
 accessible method net/minecraft/world/entity/decoration/Mannequin setProfile (Lnet/minecraft/world/item/component/ResolvableProfile;)V
