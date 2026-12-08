@@ -127,18 +127,27 @@ MESSAGES = {
     "Reload block and item lists from MCprep's active resource pack": "Перезагрузить списки блоков и предметов из активного ресурс-пака MCprep",
     "Modifiers as MoLang": "Модификаторы как MoLang",
     "Export Generator and Built-in Function curve modifiers as MoLang expressions instead of baking them into keyframes": "Экспортировать модификаторы кривых «Генератор» и «Встроенная функция» в виде MoLang-выражений вместо запекания в ключи",
+    "Network: {used} / {limit} ({pct}%)": "По сети: {used} / {limit} ({pct}%)",
+    "Emote: {emote} + Sound: {sound}": "Эмоция: {emote} + Звук: {sound}",
+    "Free: {free}": "Свободно: {free}",
+    "Over limit by: {over}": "Превышение лимита: {over}",
+}
+
+CONTEXT_MESSAGES = {
+    ("Emote", "B"): "Б",
+    ("Emote", "KB"): "КБ",
 }
 
 
 def register():
     # Operator labels are looked up in the "Operator" context, everything else in "*".
-    translations = {
-        LOCALE: {
-            (context, msgid): text
-            for msgid, text in MESSAGES.items()
-            for context in ("*", "Operator")
-        }
+    locale_translations = {
+        (context, msgid): text
+        for msgid, text in MESSAGES.items()
+        for context in ("*", "Operator")
     }
+    locale_translations.update(CONTEXT_MESSAGES)
+    translations = {LOCALE: locale_translations}
 
     # Re-running the script would otherwise fail on the already-registered key.
     try:

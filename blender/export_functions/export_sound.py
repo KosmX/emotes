@@ -8,9 +8,26 @@ import bpy
 SOUND_RATE = 48000
 SOUND_BITRATE = 32000
 SOUND_MIN_BITRATE = 6000
-SOUND_SIZE_LIMIT = 1_000_000
+MAX_PACKET_SIZE = 1_048_576  # CommonData.MAX_PACKET_SIZE (1 MiB)
+NETWORK_PACKET_LIMIT = MAX_PACKET_SIZE - 16  # ClientNetwork / McServerNetworkInstance.maxDataSize()
+PACKET_SAFETY_MARGIN = 1024  # Small headroom for tiny-texture JXL / minor framing variance
+SOUND_SIZE_LIMIT = NETWORK_PACKET_LIMIT - PACKET_SAFETY_MARGIN
 SOUND_MAX_SECONDS = 10 * 60
 SOUND_PEAK = 0.9
+
+
+def _varint_size(value):
+    """Return encoded byte length of an unsigned 32-bit Minecraft VarInt."""
+    v = int(value) & 0xFFFFFFFF
+    if v < (1 << 7):
+        return 1
+    if v < (1 << 14):
+        return 2
+    if v < (1 << 21):
+        return 3
+    if v < (1 << 28):
+        return 4
+    return 5
 
 
 def _strip_sound_file(sound, temp_paths):
@@ -84,25 +101,65 @@ def _ogg_page(header_type, granule, serial, sequence, segments, body):
     return bytes(page)
 
 
-def _add_opus_tags(path, tags):
-    """Add `tags` (name -> value) to the OpusTags packet of the Ogg Opus file at `path`."""
-    data = Path(path).read_bytes()
+def _parse_ogg_pages(data, path_label="<ogg>"):
+    """Parse Ogg pages and return `(pages, tags_last_page)`."""
     pages = []
     pos = 0
     while pos < len(data):
         if data[pos:pos + 4] != b"OggS":
-            raise RuntimeError(f"{path} isn't a valid Ogg file.")
+            raise RuntimeError(f"{path_label} isn't a valid Ogg file.")
         header_type, granule, serial, _, _, segment_count = struct.unpack_from("<BqIIIB", data, pos + 5)
         segments = data[pos + 27:pos + 27 + segment_count]
         body_start = pos + 27 + segment_count
         pos = body_start + sum(segments)
         pages.append((header_type, granule, serial, segments, data[body_start:pos]))
-    tags_body = b""
+
     tags_last_page = 1
     for tags_last_page in range(1, len(pages)):
-        tags_body += pages[tags_last_page][4]
-        if pages[tags_last_page][3][-1] < 255:
+        if pages[tags_last_page][3] and pages[tags_last_page][3][-1] < 255:
             break
+    return pages, tags_last_page
+
+
+def song_packet_wire_size(data, loop_sample=None):
+    """Return exact `SongPacket` v3 wire size in bytes for raw Ogg Opus bytes."""
+    pages, tags_last_page = _parse_ogg_pages(data)
+    if len(pages) < 2 or len(pages[0][4]) < 18 or not pages[0][4].startswith(b"OpusHead"):
+        raise RuntimeError("Missing valid OpusHead packet in Ogg Opus stream.")
+
+    head = pages[0][4]
+    pre_skip, = struct.unpack_from("<H", head, 10)
+    output_gain, = struct.unpack_from("<h", head, 16)
+
+    packet_lengths = []
+    cur_len = 0
+    for _, _, _, page_segments, _ in pages[tags_last_page + 1:]:
+        for seg in page_segments:
+            cur_len += seg
+            if seg < 255:
+                if cur_len > 0:
+                    packet_lengths.append(cur_len)
+                cur_len = 0
+    if cur_len > 0:
+        packet_lengths.append(cur_len)
+
+    loop_encoded = (int(loop_sample) + 1) if (loop_sample is not None and loop_sample >= 0) else 0
+    # 6B sub-packet header + preSkip/gain + endTrim (<=5760 -> <=2B) + loopStart + count + packet payloads
+    return (
+        6
+        + _varint_size(((output_gain & 0xFFFF) << 16) | (pre_skip & 0xFFFF))
+        + 2
+        + _varint_size(loop_encoded)
+        + _varint_size(len(packet_lengths))
+        + sum(_varint_size(n) + n for n in packet_lengths)
+    )
+
+
+def _add_opus_tags(path, tags):
+    """Add `tags` (name -> value) to the OpusTags packet of the Ogg Opus file at `path`."""
+    data = Path(path).read_bytes()
+    pages, tags_last_page = _parse_ogg_pages(data, path_label=str(path))
+    tags_body = b"".join(pages[i][4] for i in range(1, tags_last_page + 1))
 
     vendor_length, = struct.unpack_from("<I", tags_body, 8)
     comments_pos = 12 + vendor_length
@@ -144,7 +201,7 @@ def save_scene_sound(scene, frame_start, path, max_bytes, loop_start=None):
 
     editor = scene.sequence_editor
     if editor is None:
-        return False
+        return 0
 
     framerate = scene.render.fps / scene.render.fps_base
     temp_paths = []
@@ -174,7 +231,7 @@ def save_scene_sound(scene, frame_start, path, max_bytes, loop_start=None):
             mix = sound if mix is None else mix.mix(sound)
 
         if mix is None:
-            return False
+            return 0
 
         samples = mix.data().mean(axis=1, keepdims=True)
         peak = float(np.abs(samples).max(initial=0.0))
@@ -204,18 +261,22 @@ def save_scene_sound(scene, frame_start, path, max_bytes, loop_start=None):
             mono.write(str(path), SOUND_RATE, aud.CHANNELS_MONO, aud.FORMAT_S16,
                        aud.CONTAINER_OGG, aud.CODEC_OPUS, bitrate, 0)
             _add_opus_tags(path, tags)
-            size = os.path.getsize(path)
-            if size <= max_bytes:
+            file_bytes = Path(path).read_bytes()
+            file_size = len(file_bytes)
+            wire_size = song_packet_wire_size(file_bytes, tags.get("LOOPSTART"))
+            if wire_size <= max_bytes and file_size <= MAX_PACKET_SIZE:
                 break
             if bitrate <= SOUND_MIN_BITRATE:
                 os.remove(path)
+                budget = min(max_bytes, MAX_PACKET_SIZE)
                 raise RuntimeError(
-                    f"The sound is too long to fit in {max_bytes // 1000} KB even at the lowest quality, shorten it."
+                    f"The sound is too long to fit in {budget // 1000} KB even at the lowest quality, shorten it."
                 )
-            bitrate = max(SOUND_MIN_BITRATE, int(bitrate * max_bytes / size * 0.95))
+            scale = min(max_bytes / max(1, wire_size), MAX_PACKET_SIZE / max(1, file_size))
+            bitrate = max(SOUND_MIN_BITRATE, int(bitrate * scale * 0.95))
 
-        print(f"Saved sound: {seconds:.1f} s, {bitrate // 1000} kbps, {size // 1000} KB, tags {tags}.")
-        return True
+        print(f"Saved sound: {seconds:.1f} s, {bitrate // 1000} kbps, {file_size // 1000} KB file ({wire_size // 1000} KB wire), tags {tags}.")
+        return wire_size
     finally:
         for temp_path in temp_paths:
             os.remove(temp_path)

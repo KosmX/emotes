@@ -133,6 +133,18 @@ class ActionMetadata(PropertyGroup):
         default=0,
     )
 
+    last_export_emote_bytes: IntProperty(
+        default=-1,
+    )
+
+    last_export_sound_bytes: IntProperty(
+        default=0,
+    )
+
+    last_export_network_limit: IntProperty(
+        default=1_048_560,
+    )
+
 
 # ------------------------------------------------------------
 # UI
@@ -159,6 +171,55 @@ def _get_custom_models_module(reload=False):
         return None
     _custom_models_module = cm_text.as_module()
     return _custom_models_module
+
+
+def _format_network_size(num_bytes, unit_b, unit_kb):
+    if abs(num_bytes) < 1024:
+        return f"{num_bytes} {unit_b}"
+    return f"{num_bytes / 1024:.1f} {unit_kb}"
+
+
+def _build_network_size_lines(data):
+    pgettext = bpy.app.translations.pgettext_iface
+    limit = data.last_export_network_limit if data.last_export_network_limit > 0 else 1_048_560
+    emote_b = data.last_export_emote_bytes
+    sound_b = max(0, data.last_export_sound_bytes)
+    total_b = emote_b + sound_b
+    remaining_b = limit - total_b
+    pct = round(100.0 * total_b / limit, 1)
+
+    unit_b = pgettext("B", "Emote")
+    unit_kb = pgettext("KB", "Emote")
+
+    lines = [
+        pgettext("Network: {used} / {limit} ({pct}%)").format(
+            used=_format_network_size(total_b, unit_b, unit_kb),
+            limit=_format_network_size(limit, unit_b, unit_kb),
+            pct=pct,
+        )
+    ]
+    if sound_b > 0:
+        lines.append(
+            pgettext("Emote: {emote} + Sound: {sound}").format(
+                emote=_format_network_size(emote_b, unit_b, unit_kb),
+                sound=_format_network_size(sound_b, unit_b, unit_kb),
+            )
+        )
+
+    is_over = remaining_b < 0
+    if is_over:
+        lines.append(
+            pgettext("Over limit by: {over}").format(
+                over=_format_network_size(-remaining_b, unit_b, unit_kb)
+            )
+        )
+    else:
+        lines.append(
+            pgettext("Free: {free}").format(
+                free=_format_network_size(remaining_b, unit_b, unit_kb)
+            )
+        )
+    return is_over, lines
 
 
 def draw_emote_settings(self, context):
@@ -240,6 +301,20 @@ def draw_emote_settings(self, context):
     layout.prop(data, "emote_save_path")
     layout.operator("action.export_animation", icon='EXPORT')
 
+    if data.last_export_emote_bytes >= 0:
+        is_over, lines = _build_network_size_lines(data)
+        info_box = layout.box()
+        col = info_box.column(align=True)
+        for idx, line in enumerate(lines):
+            row = col.row()
+            if is_over and idx in (0, len(lines) - 1):
+                row.alert = True
+            row.label(
+                text=line,
+                icon=('ERROR' if is_over else 'INFO') if idx == 0 else 'NONE',
+                translate=False,
+            )
+
 
 class _ActiveActionOperator(bpy.types.Operator):
     """Shared `poll` for operators that require an active action to do anything."""
@@ -288,6 +363,10 @@ class ACTION_OT_export(_ActiveActionOperator):
 
         with context.temp_override(**override):
             bpy.ops.text.run_script()
+
+        if context.screen is not None:
+            for area in context.screen.areas:
+                area.tag_redraw()
 
         self.report({'INFO'}, "Export finished")
 
