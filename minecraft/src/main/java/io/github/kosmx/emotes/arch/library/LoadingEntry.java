@@ -40,7 +40,7 @@ public class LoadingEntry extends EmoteListWidget.ListEntry {
     }
 
     @Override
-    public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+    protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
         int centerX = getContentX() + getContentWidth() / 2;
         int centerY = getContentYMiddle();
 
@@ -50,7 +50,7 @@ public class LoadingEntry extends EmoteListWidget.ListEntry {
             Font font = Minecraft.getInstance().font;
             graphics.centeredText(font, this.message, centerX, centerY - font.lineHeight / 2, -1);
         } else {
-            super.extractContent(graphics, mouseX, mouseY, hovered, a);
+            super.extractEntryContent(graphics, hovered);
         }
     }
 
@@ -75,7 +75,7 @@ public class LoadingEntry extends EmoteListWidget.ListEntry {
     }
 
     @Override
-    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
         // no-op
     }
 

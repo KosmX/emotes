@@ -162,6 +162,11 @@ public abstract class EmoteSoundInstance implements TickableSoundInstance {
         return getSoundEvent();
     }
 
+    // 26.4 SoundInstance#resolveAndSelectSound
+    public boolean resolveAndSelectSound(@NotNull SoundManager manager) {
+        return true;
+    }
+
     @Override
     public @NotNull Sound getSound() {
         return SOUND;
@@ -169,7 +174,7 @@ public abstract class EmoteSoundInstance implements TickableSoundInstance {
 
     // 26.3 SoundInstance#getSoundEvent
     public @Nullable WeighedSoundEvents getSoundEvent() {
-        return new EmotecraftSoundEvents(SOUND);
+        return McVersionCompat.INSTANCE.createEmoteSoundEvents(SOUND);
     }
 
     @Override

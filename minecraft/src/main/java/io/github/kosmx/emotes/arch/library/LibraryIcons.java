@@ -48,7 +48,7 @@ final class LibraryIcons {
 
     private static void releaseTexture(RemovalNotification<String, CompletableFuture<ClientAsset.Texture>> removal) {
         // A texture still loading is released once registered (both run on the render thread)
-        removal.getValue().thenAccept(registered -> Minecraft.getInstance().getTextureManager().release(registered.texturePath()));
+        removal.getValue().thenAccept(registered -> McVersionCompat.INSTANCE.releaseSkinTexture(registered.texturePath()));
     }
 
     private static CompletableFuture<ClientAsset.Texture> download(String hash, String url) {

@@ -14,11 +14,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
-import java.util.Optional;
 
 public abstract class BaseModalScreen extends Screen {
     protected final @Nullable Screen backgroundScreen;
@@ -46,7 +44,7 @@ public abstract class BaseModalScreen extends Screen {
                 ConfirmLinkScreen.confirmLinkNow(this, openUrl.uri());
             }
         });
-        body.active = message.visit((style, _) -> Optional.ofNullable(style.getClickEvent()), Style.EMPTY).isPresent(); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
+        body.active = McVersionCompat.INSTANCE.hasClickEvent(message); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
         return body;
     }
 
@@ -101,16 +99,31 @@ public abstract class BaseModalScreen extends Screen {
         FrameLayout.alignInRectangle(this.layout, this.getRectangle(), 0.5F, 0.5F);
     }
 
-    @Override
+    // 26.1-26.3
     public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+        extractModalBackground(graphics, mouseX, mouseY, a);
+    }
+
+    // 26.4+
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        extractModalBackground(graphics, 0, 0, 0.0F);
+    }
+
+    private void extractModalBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         if (this.backgroundScreen != null) {
-            this.backgroundScreen.extractBackground(graphics, mouseX, mouseY, a);
-            graphics.nextStratum();
-            this.backgroundScreen.extractRenderState(graphics, -1, -1, a);
-            graphics.nextStratum();
+            McVersionCompat.INSTANCE.extractBackgroundScreen(graphics, this.backgroundScreen, mouseX, mouseY, a);
             this.extractBlurredBackground(graphics);
         } else {
-            super.extractBackground(graphics, mouseX, mouseY, a);
+            if (this.isInGameUi()) {
+                this.extractTransparentBackground(graphics);
+            } else {
+                if (this.minecraft.level == null) {
+                    McVersionCompat.INSTANCE.extractPanorama(this, graphics, a);
+                }
+                this.extractBlurredBackground(graphics);
+                this.extractMenuBackground(graphics);
+            }
+            McVersionCompat.INSTANCE.extractDeferredSubtitles(this.minecraft);
         }
 
         McVersionCompat.INSTANCE.blitGuiTexturedSprite(

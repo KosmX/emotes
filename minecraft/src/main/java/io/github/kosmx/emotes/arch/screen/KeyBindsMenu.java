@@ -214,17 +214,26 @@ public class KeyBindsMenu extends PreviewScreen {
             this.changeButton.setMessage(KeyBindUtils.getKeyMessage(this.key, selected == this));
         }
 
-        @Override
+        // 26.1-26.3
         public void extractContent(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            extractEntry(graphics, mouseX, mouseY, hovered, a);
+        }
+
+        // 26.4+
+        public void extractContent(@NonNull GuiGraphicsExtractor graphics, boolean hovered) {
+            extractEntry(graphics, 0, 0, hovered, 0.0F);
+        }
+
+        private void extractEntry(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
             if (hovered) {
                 graphics.fill(getContentX() - 1, getContentY() - 1, getContentRight() + 1, getContentBottom() + 1, ARGB.color(128, 66, 66, 66));
             }
 
             int buttonY = getContentYMiddle() - Button.DEFAULT_HEIGHT / 2;
             this.resetButton.setPosition(getContentRight() - this.resetButton.getWidth(), buttonY);
-            this.resetButton.extractRenderState(graphics, mouseX, mouseY, a);
+            McVersionCompat.INSTANCE.extractRenderable(this.resetButton, graphics, mouseX, mouseY, a);
             this.changeButton.setPosition(this.resetButton.getX() - PADDING - this.changeButton.getWidth(), buttonY);
-            this.changeButton.extractRenderState(graphics, mouseX, mouseY, a);
+            McVersionCompat.INSTANCE.extractRenderable(this.changeButton, graphics, mouseX, mouseY, a);
 
             Identifier icon = getIcon();
             if (icon != null) {

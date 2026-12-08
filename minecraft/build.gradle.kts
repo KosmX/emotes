@@ -79,15 +79,28 @@ graft {
         }
     }
 
-    val pre263 = shared("pre263")
+    val pre264 = shared("pre264") {
+        accessWideners.from(file("src/pre264/resources/emotes-pre264.classtweaker"))
+    }
+    val pre263 = shared("pre263") {
+        dependsOn(pre264)
+    }
     val mc262Plus = shared("mc262Plus")
+    val mc262To263 = shared("mc262To263")
+    val mc263Plus = shared("mc263Plus") {
+        dependsOn(mc262Plus)
+    }
     val mc262PlusFabric = shared("mc262PlusFabric", "src/mc262Plus/fabric") {}
 
     version(libs.versions.minecraft.get()) {
-        dependsOn(mc262Plus)
+        dependsOn(mc263Plus)
+        common {
+            accessWideners.from(file("src/26.4/common/resources/emotes-26_4.classtweaker"))
+        }
         expand(
-            "playeranimlib_min" to "1.2.10",
-            "neoforge_min" to "26.3.0.3-beta",
+            "fabric_minecraft_version" to libs.versions.minecraft.get().replace("-rc-", "-rc."),
+            "playeranimlib_min" to "1.3.0",
+            "neoforge_min" to "26.4.0.0-beta",
         )
 
         fabric {
@@ -108,10 +121,37 @@ graft {
         }
     }
 
-    version(libs.versions.minecraft262.get()) {
-        dependsOn(pre263, mc262Plus)
+    version(libs.versions.minecraft263.get()) {
+        dependsOn(pre264, mc263Plus, mc262To263)
         expand(
-            "playeranimlib_min" to "1.2.10",
+            "fabric_minecraft_version" to libs.versions.minecraft263.get(),
+            "playeranimlib_min" to "1.3.0",
+            "neoforge_min" to "26.3.0.3-beta",
+        )
+
+        fabric {
+            loaderVersion(libs.versions.fabricloader)
+            fabricApi(libs.versions.fabricapi263)
+            cloche { dependsOn(mc262PlusFabric.target) }
+
+            dependencies {
+                modImplementation("com.terraformersmc:modmenu:${libs.versions.modmenu263.get()}") {
+                    exclude(group = "net.fabricmc.fabric-api")
+                    exclude(module = "fabric-loader")
+                }
+            }
+        }
+
+        neoforge {
+            loaderVersion(libs.versions.neoforge263)
+        }
+    }
+
+    version(libs.versions.minecraft262.get()) {
+        dependsOn(pre263, mc262Plus, mc262To263)
+        expand(
+            "fabric_minecraft_version" to libs.versions.minecraft262.get(),
+            "playeranimlib_min" to "1.3.0",
             "neoforge_min" to "26.2.0.88",
         )
 
@@ -136,7 +176,8 @@ graft {
     version(libs.versions.minecraft261.get()) {
         dependsOn(pre263)
         expand(
-            "playeranimlib_min" to "1.2.10",
+            "fabric_minecraft_version" to libs.versions.minecraft261.get(),
+            "playeranimlib_min" to "1.3.0",
             "neoforge_min" to "26.1.0.19-beta",
         )
 
@@ -164,12 +205,12 @@ graft {
 
         fabricDepends(
             "minecraft" to ">=${libs.versions.minecraft261.get()}",
-            "player_animation_library" to ">=1.2.10",
+            "player_animation_library" to ">=1.3.0",
         )
         neoforgeDepends(
             "minecraft" to "[${libs.versions.minecraft261.get()},)",
             "neoforge" to "[26.1.0.19-beta,)",
-            "player_animation_library" to "[1.2.10,)",
+            "player_animation_library" to "[1.3.0,)",
         )
     }
 

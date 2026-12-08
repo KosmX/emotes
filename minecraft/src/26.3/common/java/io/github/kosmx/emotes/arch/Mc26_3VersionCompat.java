@@ -1,53 +1,17 @@
 package io.github.kosmx.emotes.arch;
 
-import com.mojang.authlib.exceptions.AuthenticationException;
-import com.mojang.blaze3d.Blaze3D;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
+import io.github.kosmx.emotes.arch.screen.utils.UnsafeClientLevel262To263;
+import io.github.kosmx.emotes.mc263Plus.Mc263PlusVersionCompat;
+import io.github.kosmx.emotes.pre264.Pre264VersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
-import java.net.URI;
-import java.nio.file.Path;
-import java.util.OptionalInt;
-import java.util.UUID;
-
-public final class Mc26_3VersionCompat implements Mc262PlusVersionCompat {
+public final class Mc26_3VersionCompat implements Pre264VersionCompat, Mc263PlusVersionCompat {
     @Override
-    public void openPath(Path path) {
-        Blaze3D.openPath(path);
-    }
-
-    @Override
-    public void openUri(URI uri) {
-        Blaze3D.openUri(uri);
-    }
-
-    @Override
-    public OptionalInt getNumericKeyValue(KeyEvent keyEvent) {
-        return InputConstants.getKey(keyEvent).getNumericKeyValue();
-    }
-
-    @Override
-    public int getKeyB() {
-        return InputConstants.KEY_B;
-    }
-
-    @Override
-    public int getMouseButtonLeft() {
-        return InputConstants.MOUSE_BUTTON_LEFT;
-    }
-
-    @Override
-    public int getMouseButtonRight() {
-        return InputConstants.MOUSE_BUTTON_RIGHT;
-    }
-
-    @Override
-    public void joinServer(Minecraft mc, UUID profileId, String accessToken, String serverId) throws AuthenticationException {
-        mc.services().sessionService().joinServer(profileId, accessToken, serverId);
+    public ClientLevel getUnsafeClientLevel() {
+        return UnsafeClientLevel262To263.INSTANCE;
     }
 
     @Override
@@ -77,11 +41,6 @@ public final class Mc26_3VersionCompat implements Mc262PlusVersionCompat {
 
     @Override
     public boolean isServiceActive() {
-        try {
-            Blaze3D.class.getMethod("openPath", Path.class);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return McVersionCompat.is263Plus() && !McVersionCompat.is264Plus();
     }
 }

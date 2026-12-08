@@ -62,6 +62,12 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        this.renderables.add(this.searchEngine);
+    }
+
+    @Override
     public void added() {
         if (this.watcher == null) {
             this.watcher = EmoteListener.create(InstanceService.INSTANCE.getExternalEmoteDir());
@@ -226,12 +232,6 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     @Override
     public boolean shouldCloseOnEsc() {
         return this.watcher == null || !this.watcher.isLoading();
-    }
-
-    @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
-        this.searchEngine.extractRenderState(graphics, mouseX, mouseY, a);
     }
 
     @Override

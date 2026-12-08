@@ -68,7 +68,7 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
     }
 
     @Override
-    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
+    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
         McVersionCompat.INSTANCE.blitGuiTextured(graphics, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
     }
 
@@ -327,9 +327,9 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
             if (!icons.extract(graphics, this.info, getContentX(), getContentY())) {
-                super.extractAdditionalContent(graphics, mouseX, mouseY, hovering, tickDelta);
+                super.extractAdditionalContent(graphics, hovering);
             }
             extractAuthor(graphics);
         }
@@ -371,7 +371,7 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             boolean loading = this.emoteFuture != null && !this.emoteFuture.isDone();
             boolean failed = this.emoteFuture != null && this.emoteFuture.isCompletedExceptionally();
 
@@ -380,13 +380,13 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
                 int centerY = getContentYMiddle();
                 LoadingEntry.extractFutureErrors(graphics, this.emoteFuture, centerX, centerY, getContentWidth());
             } else {
-                super.extractContent(graphics, mouseX, mouseY, hovered, a);
+                super.extractEntryContent(graphics, hovered);
             }
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            super.extractAdditionalContent(graphics, mouseX, mouseY, hovered, tickDelta);
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            super.extractAdditionalContent(graphics, hovered);
             icons.extract(graphics, this.info, getContentX(), getContentY());
         }
 

@@ -2,9 +2,11 @@ package io.github.kosmx.emotes.neoforge.services;
 
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.PermissionKeys;
+import io.github.kosmx.emotes.mc.services.ICommandCompatService;
 import io.github.kosmx.emotes.mc.services.IPermissionService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,10 +21,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 @EventBusSubscriber(modid = CommonData.MOD_ID, value = Dist.DEDICATED_SERVER)
 public class NeoPermissionService implements IPermissionService {
     private static final Map<Identifier, PermissionNode<Boolean>> NODES = new HashMap<>();
+
+    @Override
+    public Predicate<CommandSourceStack> require(@NotNull Identifier permission, PermissionLevel defaultValue) {
+        Objects.requireNonNull(permission, "permission");
+        if (ICommandCompatService.is264Plus()) {
+            return IPermissionService.super.require(permission, defaultValue);
+        }
+        return source -> check(source, permission, defaultValue);
+    }
 
     @Override
     public Optional<Boolean> getPermissionValue(@NotNull CommandSourceStack source, @NotNull Identifier permission) {

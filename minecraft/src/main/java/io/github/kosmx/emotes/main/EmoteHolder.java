@@ -56,7 +56,7 @@ public class EmoteHolder implements Supplier<UUID> {
     public AtomicInteger hash = null; // The emote's identifier hash //caching only
     public static UUIDMap<EmoteHolder> list = new UUIDMap<>(); // static array of all imported emotes
     @Nullable
-    private Identifier iconIdentifier = null;
+    private volatile AnimationImageTexture iconTexture = null;
 
     /**
      * Null if imported locally
@@ -120,35 +120,29 @@ public class EmoteHolder implements Supplier<UUID> {
 
     public @Nullable Identifier getIconIdentifier() {
         try {
-            if (this.iconIdentifier == null && this.emote.data().getImage("iconData") instanceof AnimationImage image) {
-                Identifier identifier = McUtils.newIdentifier("icon/" + hashCode());
-                Minecraft.getInstance().getTextureManager().register(identifier,
-                        AnimationImageTexture.create(identifier::toString, image)
-                );
-                this.iconIdentifier = identifier;
+            if (this.iconTexture == null && this.emote.data().getImage("iconData") instanceof AnimationImage image) {
+                this.iconTexture = AnimationImageTexture.register(McUtils.newIdentifier("icon/" + hashCode()), image);
             }
         } catch (Throwable th) {
             CommonData.LOGGER.warn("Can't open emote {} icon!", emote, th);
             /*if (!PlatformTools.getConfig().neverRemoveBadIcon.get()) {
-                this.iconIdentifier = null;
+                this.iconTexture = null;
                 this.emote.data().remove("iconData");
             }*/
         }
-        return this.iconIdentifier;
+        return this.iconTexture != null ? this.iconTexture.id() : null;
     }
 
     private void closeIcon() {
-        if (this.iconIdentifier == null) return;
-
         if (RenderSystem.isOnRenderThread()) {
-            Minecraft.getInstance().getTextureManager().release(this.iconIdentifier);
-        } else {
-            Identifier iconIdentifier = this.iconIdentifier;
-            Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance()
-                    .getTextureManager().release(iconIdentifier)
-            );
+            AnimationImageTexture texture = this.iconTexture;
+            if (texture != null) {
+                this.iconTexture = null;
+                texture.close();
+            }
+        } else if (this.iconTexture != null) {
+            Minecraft.getInstance().executeBlocking(this::closeIcon);
         }
-        this.iconIdentifier = null;
     }
 
     /**
@@ -293,8 +287,8 @@ public class EmoteHolder implements Supplier<UUID> {
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            super.extractAdditionalContent(graphics, mouseX, mouseY, hovered, tickDelta);
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            super.extractAdditionalContent(graphics, hovered);
 
             Identifier texture = this.holder.getIconIdentifier();
             if (texture != null) {

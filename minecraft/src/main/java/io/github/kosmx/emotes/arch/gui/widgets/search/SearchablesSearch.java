@@ -5,6 +5,7 @@ import com.blamejared.searchables.api.SearchableType;
 import com.blamejared.searchables.api.autcomplete.AutoCompletingEditBox;
 import com.blamejared.searchables.api.context.ContextVisitor;
 import com.blamejared.searchables.lang.StringSearcher;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
@@ -68,10 +69,17 @@ public class SearchablesSearch implements ISearchEngine {
         return this.search.autoComplete().mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    @Override
+    // 26.1-26.3
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         if (this.search != null) {
-            this.search.autoComplete().extractRenderState(graphics, mouseX, mouseY, a);
+            McVersionCompat.INSTANCE.extractRenderable(this.search.autoComplete(), graphics, mouseX, mouseY, a);
+        }
+    }
+
+    // 26.4+
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        if (this.search != null) {
+            McVersionCompat.INSTANCE.extractRenderable(this.search.autoComplete(), graphics, 0, 0, 0.0F);
         }
     }
 
@@ -90,7 +98,7 @@ public class SearchablesSearch implements ISearchEngine {
 
         @Override
         public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-            if (!isHoveredOrFocused()) return false;
+            if (!isHovered() && !isFocused()) return false;
             return super.mouseClicked(event, doubleClick);
         }
 

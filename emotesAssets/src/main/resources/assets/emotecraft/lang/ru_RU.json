@@ -140,6 +140,8 @@
   "emotecraft.emote.caramell_dance.description": "Каваи!",
   "emotecraft.emote.lets_groove.name": "Ловим ритм",
   "emotecraft.emote.lets_groove.description": "Время двигаться",
+  "emotecraft.emote.rock_paper_scissors.name": "Камень, ножницы, бумага!",
+  "emotecraft.emote.rock_paper_scissors.description": "Камень, бумага, ножницы!",
   "emotecraft.dataloss.msg": "Возможная потеря данных анимации",
   "emotecraft.dataloss.descr": "Запись в этом формате может привести к потере данных или неправильному воспроизведению конечного файла!\nВы уверены, что хотите это сделать?"
 }

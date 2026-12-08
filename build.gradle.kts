@@ -126,7 +126,7 @@ val ds = publishDiscord {
     }
 
     links {
-        // Fabric/NeoForge (26.1-26.3 universal)
+        // Fabric/NeoForge (26.1-26.4 universal)
         from(":minecraft", "modrinth", title = "Fabric/NeoForge (Modrinth)")
         from(":minecraft", "curseforgeFabric", title = "Fabric/NeoForge (CurseForge)")
         nextRow()

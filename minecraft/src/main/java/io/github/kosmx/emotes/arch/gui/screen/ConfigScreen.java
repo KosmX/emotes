@@ -228,7 +228,7 @@ public class ConfigScreen extends OptionsSubScreen {
             double max = this.entry.max.doubleValue();
             // A slider is dragged, not typed, so it means no more than two decimals of what it lands on
             double value = Math.round(Mth.map(slider, 0.0, 1.0, min, max) * 100.0) / 100.0;
-            return this.entry.fromDouble(Mth.clamp(value, min, max));
+            return this.entry.fromDouble(Math.clamp(value, min, max));
         }
     }
 }

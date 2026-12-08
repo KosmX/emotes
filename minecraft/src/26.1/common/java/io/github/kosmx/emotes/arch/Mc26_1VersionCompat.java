@@ -41,6 +41,11 @@ public final class Mc26_1VersionCompat implements Pre263VersionCompat {
     }
 
     @Override
+    public void extractDeferredSubtitles(Minecraft mc) {
+        mc.gui.extractDeferredSubtitles();
+    }
+
+    @Override
     public OptionInstance<Boolean> createBooleanOption(
             String caption,
             OptionInstance.TooltipSupplier<Boolean> tooltip,
@@ -65,6 +70,6 @@ public final class Mc26_1VersionCompat implements Pre263VersionCompat {
 
     @Override
     public boolean isServiceActive() {
-        return !Pre263VersionCompat.hasMultiplayerScope();
+        return !McVersionCompat.is262Plus();
     }
 }

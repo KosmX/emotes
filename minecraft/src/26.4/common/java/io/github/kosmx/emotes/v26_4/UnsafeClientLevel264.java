@@ -1,6 +1,7 @@
-package io.github.kosmx.emotes.arch.screen.utils;
+package io.github.kosmx.emotes.v26_4;
 
 import com.google.gson.internal.UnsafeAllocator;
+import io.github.kosmx.emotes.arch.screen.utils.UnsafeClientLevel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.extract.LevelExtractor;
@@ -26,19 +27,19 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collections;
 import java.util.List;
 
-public final class UnsafeClientLevel262Plus extends ClientLevel {
-    public static final UnsafeClientLevel262Plus INSTANCE;
+public final class UnsafeClientLevel264 extends ClientLevel {
+    public static final UnsafeClientLevel264 INSTANCE;
     static {
         try {
-            INSTANCE = UnsafeAllocator.INSTANCE.newInstance(UnsafeClientLevel262Plus.class);
+            INSTANCE = UnsafeAllocator.INSTANCE.newInstance(UnsafeClientLevel264.class);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
     @SuppressWarnings("unused")
-    private UnsafeClientLevel262Plus(ClientPacketListener connection, ClientLevelData levelData, ResourceKey<Level> dimension, Holder<DimensionType> dimensionType, int serverChunkRadius, int serverSimulationDistance, LevelExtractor levelExtractor, boolean isDebug, long biomeZoomSeed, int seaLevel) {
-        super(connection, levelData, dimension, dimensionType, serverChunkRadius, serverSimulationDistance, levelExtractor, isDebug, biomeZoomSeed, seaLevel);
+    private UnsafeClientLevel264(ClientPacketListener connection, ClientLevelData levelData, ResourceKey<Level> dimension, Holder<DimensionType> dimensionType, int serverChunkRadius, int serverSimulationDistance, LevelExtractor levelExtractor, int seaLevel) {
+        super(connection, levelData, dimension, dimensionType, serverChunkRadius, serverSimulationDistance, levelExtractor, seaLevel);
     }
 
     @Override public int getBrightness(LightLayer lightType, BlockPos blockPos) { return 0; }

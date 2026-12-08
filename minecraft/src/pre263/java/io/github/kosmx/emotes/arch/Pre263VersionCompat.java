@@ -1,8 +1,8 @@
 package io.github.kosmx.emotes.arch;
 
 import com.mojang.authlib.exceptions.AuthenticationException;
-import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.kosmx.emotes.pre264.Pre264VersionCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
@@ -15,25 +15,7 @@ import java.nio.file.Path;
 import java.util.OptionalInt;
 import java.util.UUID;
 
-public interface Pre263VersionCompat extends McVersionCompat {
-    static boolean hasMultiplayerScope() {
-        try {
-            Class.forName("net.minecraft.server.MinecraftServer$MultiplayerScope", false, McVersionCompat.class.getClassLoader());
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    static boolean hasBlaze3DOpenPath() {
-        try {
-            Blaze3D.class.getMethod("openPath", Path.class);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
+public interface Pre263VersionCompat extends Pre264VersionCompat {
     @Override
     default void openPath(Path path) {
         Util.getPlatform().openPath(path);

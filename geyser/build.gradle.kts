@@ -161,9 +161,13 @@ publishMods {
         announcementTitle = "Modrinth (Geyser)"
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = providers.gradleProperty("modrinth_id")
+        val mcVer = libs.versions.minecraft.get()
         minecraftVersionRange {
             start = "1.21.11"
-            end = libs.versions.minecraft.get()
+            end = if ("-" in mcVer) "latestRelease" else mcVer
+        }
+        if ("-" in mcVer) {
+            minecraftVersions.add(mcVer)
         }
         displayName = "Emotecraft $mod_version for Geyser"
         version = "$mod_version-geyser"

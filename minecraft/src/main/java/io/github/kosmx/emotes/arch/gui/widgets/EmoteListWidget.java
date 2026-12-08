@@ -98,15 +98,8 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
     }
 
     @Override
-    protected void extractItem(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, @NonNull ListEntry entry) {
-        try { // Concurrency issues
-            super.extractItem(graphics, mouseX, mouseY, a, entry);
-        } catch (Throwable ignored) {}
-    }
-
-    @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
+    protected void extractListSeparators(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractListSeparators(graphics);
         // Load the next chunk once scrolled near the end (or immediately while the content doesn't fill the viewport).
         if (!this.loadMore.isEmpty() && scrollAmount() >= maxScrollAmount() * 0.8) {
             List<Runnable> pending = new ArrayList<>(this.loadMore);
@@ -294,8 +287,23 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
             this.hasSubtext = !author.getString().isEmpty(); // author is final; avoid re-rendering the string every frame
         }
 
-        @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        // 26.1-26.3
+        public final void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            extractEntryContentSafe(graphics, hovered);
+        }
+
+        // 26.4+
+        public final void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            extractEntryContentSafe(graphics, hovered);
+        }
+
+        private void extractEntryContentSafe(GuiGraphicsExtractor graphics, boolean hovered) {
+            try { // Concurrency issues
+                extractEntryContent(graphics, hovered);
+            } catch (Throwable ignored) {}
+        }
+
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             int maxX = getContentRight() - (compactMode && scrollable() ? 7 : 0);
             graphics.enableScissor(getX() - 1, getY() - 1, maxX, getY() + getHeight() + 1);
             if (hovered) {
@@ -309,11 +317,11 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
             int badgeWidth = BageUtils.extractBadges(graphics, minecraft.font, badges(), maxX, top, maxBadgesWidth, true);
             graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(this.name, getContentX() + START_OFFSET, getContentX() + START_OFFSET, maxX - badgeWidth, top, top + lineHeight);
             graphics.text(minecraft.font, this.description, getContentX() + START_OFFSET, top + DESCRIPTION_Y, -8355712);
-            extractAdditionalContent(graphics, mouseX, mouseY, hovered, a);
+            extractAdditionalContent(graphics, hovered);
             graphics.disableScissor();
         }
 
-        protected abstract void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta);
+        protected abstract void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered);
 
         @Override
         public boolean isMouseOver(double mouseX, double mouseY) {
@@ -406,7 +414,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             Component path = appendScreenPath(mainFolder, Component.empty());
             if (compactMode) {
                 graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(path,
@@ -420,7 +428,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
             // no-op
         }
 
@@ -456,7 +464,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
             extractAuthor(graphics);
         }
 
@@ -510,7 +518,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
             McVersionCompat.INSTANCE.blitGuiTextured(graphics, hovering ? FOLDER_OPEN : FOLDER, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
         }
 

@@ -40,7 +40,7 @@
     "fabric-lifecycle-events-v1": "*",
     "fabric-rendering-v1": ">=12.5.1+fbe231d52c",
     "fabric-sound-api-v1": "*",
-    "minecraft": ">=${minecraft_version}",
+    "minecraft": ">=${fabric_minecraft_version}",
     "player_animation_library": ">=${playeranimlib_min}",
     "fabricloader": ">=0.19.5"
   },

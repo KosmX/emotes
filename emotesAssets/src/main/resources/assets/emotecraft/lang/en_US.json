@@ -140,6 +140,8 @@
   "emotecraft.emote.caramell_dance.description": "Kawai!",
   "emotecraft.emote.lets_groove.name": "Let's Groove",
   "emotecraft.emote.lets_groove.description": "Time to move",
+  "emotecraft.emote.rock_paper_scissors.name": "Rock, paper, scissors!",
+  "emotecraft.emote.rock_paper_scissors.description": "Stone, paper, shears!",
   "emotecraft.dataloss.msg": "Possible loss of animation data",
   "emotecraft.dataloss.descr": "Writing in this format may result in data loss or incorrect playback of the final file!\nAre you sure you want to do this?"
 }

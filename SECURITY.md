@@ -14,7 +14,8 @@
 | 1.21.11   | 3.2.x      | 3.4.0-SNAPSHOT   | :x:                |
 | 26.1.X    | 3.3.x      | 3.4.0-SNAPSHOT   | :x:                |
 | 26.2      | 3.4.x      | 3.4.0-SNAPSHOT * | :x:                |
-| 26.1-26.3 | 3.5.x      |                  | :white_check_mark: |
+| 26.3      | 3.5.x      | 3.4.0-SNAPSHOT * | :x:                |
+| 26.1-26.4 | 3.6.x      |                  | :white_check_mark: |
 
 \* Only in the builds that still play Note Block Studio songs. Emote sound has since moved to Opus, decoded
 with [Concentus](https://github.com/plasmoapp/concentus) 1.0.0, and those builds no longer ship NoteBlockLib.

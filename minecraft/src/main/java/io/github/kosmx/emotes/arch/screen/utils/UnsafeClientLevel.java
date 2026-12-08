@@ -2,14 +2,10 @@ package io.github.kosmx.emotes.arch.screen.utils;
 
 import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.Holder;
-import net.minecraft.core.IdMapper;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
-import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.phys.AABB;
@@ -26,10 +22,8 @@ public final class UnsafeClientLevel {
     public static final ClientLevel.ClientLevelData CLIENT_LEVEL_DATA =
             new ClientLevel.ClientLevelData(Difficulty.PEACEFUL, false, true);
 
-    public static final PalettedContainerFactory PALETTED_CONTAINER_FACTORY = new PalettedContainerFactory(
-            Strategy.createForBlockStates(new IdMapper<>()), Blocks.AIR.defaultBlockState(), null,
-            Strategy.createForBiomes(new IdMapper<>()), Holder.direct(null), null
-    );
+    public static final PalettedContainerFactory PALETTED_CONTAINER_FACTORY =
+            McVersionCompat.INSTANCE.createPalettedContainerFactory();
 
     public static final LevelEntityGetter<Entity> EMPTY_ENTITIES = new LevelEntityGetter<>() {
         @Override

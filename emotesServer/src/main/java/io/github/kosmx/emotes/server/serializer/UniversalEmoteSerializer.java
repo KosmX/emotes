@@ -118,6 +118,7 @@ public class UniversalEmoteSerializer {
         serializeInternalJson("take_the_l");
         serializeInternalJson("caramell_dance");
         serializeInternalJson("lets_groove");
+        serializeInternalJson("rock_paper_scissors");
 
         Path path = InstanceService.INSTANCE.getExternalEmoteDir();
         if (!Files.isDirectory(path)) {

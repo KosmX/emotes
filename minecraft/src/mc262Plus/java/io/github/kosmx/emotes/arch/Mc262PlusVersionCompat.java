@@ -1,12 +1,10 @@
 package io.github.kosmx.emotes.arch;
 
 import com.mojang.serialization.Codec;
-import io.github.kosmx.emotes.arch.screen.utils.UnsafeClientLevel262Plus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,11 +16,6 @@ public interface Mc262PlusVersionCompat extends McVersionCompat {
     @Override
     default Identifier getModalBackgroundSprite() {
         return MODAL_BACKGROUND_SPRITE;
-    }
-
-    @Override
-    default ClientLevel getUnsafeClientLevel() {
-        return UnsafeClientLevel262Plus.INSTANCE;
     }
 
     @Override
@@ -38,6 +31,11 @@ public interface Mc262PlusVersionCompat extends McVersionCompat {
     @Override
     default ToastManager getToastManager(Minecraft mc) {
         return mc.gui.toastManager();
+    }
+
+    @Override
+    default void extractDeferredSubtitles(Minecraft mc) {
+        mc.gui.hud.extractDeferredSubtitles();
     }
 
     @Override
