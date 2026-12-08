@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: true
+      curseforge_snapshot:
+        description: 'Tag latest MC version as -Snapshot on CurseForge'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -63,6 +68,7 @@ jobs:
           RELEASE_TYPE: ${{github.event.inputs.type}}
           CHANGELOG: ${{github.event.inputs.changelog}}
           SEND_DISCORD: ${{github.event.inputs.discord}}
+          CURSEFORGE_SNAPSHOT: ${{github.event.inputs.curseforge_snapshot}}
           CURSEFORGE_TOKEN: ${{secrets.CURSEFORGE}}
           MODRINTH_TOKEN: ${{secrets.MODRINTH}}
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
