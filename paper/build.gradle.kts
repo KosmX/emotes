@@ -131,6 +131,10 @@ hangarPublish.publications.register("plugin") {
     changelog = changes
     platforms.register("PAPER") {
         jar = tasks.shadowJar.flatMap { it.archiveFile }
-        platformVersions = release_minecraft_versions
+        platformVersions = if (ENV["HANGAR_SKIP_LATEST"].toBoolean() && release_minecraft_versions.size > 1) {
+            release_minecraft_versions.dropLast(1)
+        } else {
+            release_minecraft_versions
+        }
     }
 }

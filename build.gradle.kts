@@ -111,7 +111,7 @@ val ds = publishDiscord {
         if (explicit) return@onlyIf true
 
         val mods = gradle.taskGraph.allTasks.filter { it.name == "publishMods" }
-        mods.isNotEmpty() && mods.all { it.state.failure == null}
+        mods.isNotEmpty() && mods.all { it.state.executed && it.state.failure == null }
     }
 
     username = "Emotecraft Updates"

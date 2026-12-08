@@ -25,6 +25,11 @@ on:
         required: false
         type: boolean
         default: false
+      hangar_skip_latest:
+        description: 'Skip latest MC version on Hangar'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -69,6 +74,7 @@ jobs:
           CHANGELOG: ${{github.event.inputs.changelog}}
           SEND_DISCORD: ${{github.event.inputs.discord}}
           CURSEFORGE_SNAPSHOT: ${{github.event.inputs.curseforge_snapshot}}
+          HANGAR_SKIP_LATEST: ${{github.event.inputs.hangar_skip_latest}}
           CURSEFORGE_TOKEN: ${{secrets.CURSEFORGE}}
           MODRINTH_TOKEN: ${{secrets.MODRINTH}}
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
