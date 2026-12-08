@@ -1,26 +1,25 @@
 package io.github.kosmx.emotes.main;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.zigythebird.playeranim.util.AnimationImageTexture;
 import com.zigythebird.playeranim.util.ClientUtil;
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
 import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
 import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.api.proxy.INetworkInstance;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.common.CommonData;
-import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.common.tools.UUIDMap;
 import io.github.kosmx.emotes.main.network.ClientEmotePlay;
 import io.github.kosmx.emotes.mc.McUtils;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
 import net.minecraft.client.Minecraft;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -32,9 +31,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -60,7 +56,7 @@ public class EmoteHolder implements Supplier<UUID> {
     public AtomicInteger hash = null; // The emote's identifier hash //caching only
     public static UUIDMap<EmoteHolder> list = new UUIDMap<>(); // static array of all imported emotes
     @Nullable
-    private Identifier iconIdentifier = null;
+    private volatile AnimationImageTexture iconTexture = null;
 
     /**
      * Null if imported locally
@@ -123,42 +119,30 @@ public class EmoteHolder implements Supplier<UUID> {
     }
 
     public @Nullable Identifier getIconIdentifier() {
-        if (this.emote.data().getBinary("iconData") instanceof ByteBuffer buff && this.iconIdentifier == null) {
-            registerIcon(buff);
-        }
-        return this.iconIdentifier;
-    }
-
-    private void registerIcon(ByteBuffer buffer) {
-        RenderSystem.assertOnRenderThread();
-
-        try (InputStream stream = new ByteArrayInputStream(MathHelper.safeGetBytesFromBuffer((buffer)))) {
-            this.iconIdentifier = McUtils.newIdentifier("icon/" + hashCode());
-
-            Minecraft.getInstance().getTextureManager().register(this.iconIdentifier,
-                    new DynamicTexture(this.iconIdentifier::toString, NativeImage.read(stream))
-            );
+        try {
+            if (this.iconTexture == null && this.emote.data().getImage("iconData") instanceof AnimationImage image) {
+                this.iconTexture = AnimationImageTexture.register(McUtils.newIdentifier("icon/" + hashCode()), image);
+            }
         } catch (Throwable th) {
             CommonData.LOGGER.warn("Can't open emote {} icon!", emote, th);
             /*if (!PlatformTools.getConfig().neverRemoveBadIcon.get()) {
-                this.iconIdentifier = null;
+                this.iconTexture = null;
                 this.emote.data().remove("iconData");
             }*/
         }
+        return this.iconTexture != null ? this.iconTexture.id() : null;
     }
 
     private void closeIcon() {
-        if (this.iconIdentifier == null) return;
-
         if (RenderSystem.isOnRenderThread()) {
-            Minecraft.getInstance().getTextureManager().release(this.iconIdentifier);
-        } else {
-            Identifier iconIdentifier = this.iconIdentifier;
-            Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance()
-                    .getTextureManager().release(iconIdentifier)
-            );
+            AnimationImageTexture texture = this.iconTexture;
+            if (texture != null) {
+                this.iconTexture = null;
+                texture.close();
+            }
+        } else if (this.iconTexture != null) {
+            Minecraft.getInstance().executeBlocking(this::closeIcon);
         }
-        this.iconIdentifier = null;
     }
 
     /**
@@ -303,12 +287,12 @@ public class EmoteHolder implements Supplier<UUID> {
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            super.extractAdditionalContent(graphics, mouseX, mouseY, hovered, tickDelta);
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            super.extractAdditionalContent(graphics, hovered);
 
             Identifier texture = this.holder.getIconIdentifier();
             if (texture != null) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getContentX(), getContentY(), 0.0F, 0.0F, 32, 32, 256, 256, 256, 256);
+                McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture, getContentX(), getContentY(), 0.0F, 0.0F, 32, 32, 256, 256, 256, 256);
             }
         }
 

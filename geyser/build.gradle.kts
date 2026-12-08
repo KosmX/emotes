@@ -3,12 +3,12 @@ import me.modmuss50.mpp.ReleaseType
 plugins {
     java
     `maven-publish`
-    id("com.gradleup.shadow")
-    id("xyz.wagyourtail.jvmdowngrader")
-    id("me.modmuss50.mod-publish-plugin")
+    alias(libs.plugins.shadow)
+    alias(libs.plugins.jvmdowngrader)
+    alias(libs.plugins.mpp)
 }
 
-base.archivesName = "${project["archives_base_name"]}-${name}-for-MC${project["minecraft_version"]}"
+base.archivesName = "${project["archives_base_name"]}-${name}"
 version = mod_version
 
 /**
@@ -20,8 +20,8 @@ val compileApi = configurations.register("compileApi").get()
 configurations.api.configure { extendsFrom(compileApi) }
 
 dependencies {
-    compileOnly("org.geysermc.geyser:core:${project["geyser_version"]}")
-    implementation("org.geysermc.geyser:standalone:${project["geyser_version"]}")
+    compileOnly(libs.geyser.core)
+    implementation(libs.geyser.standalone)
 
     compileApi(project(":emotesAssets"))
     compileApi(project(":emotesServer")) {
@@ -47,16 +47,16 @@ dependencies {
     compileApi("org.cloudburstmc.fastutil.commons:float-common:8.5.15") {
         isTransitive = false
     }
-    compileApi("org.redlance.common-utils:reflect:${project["commonutils_version"]}") {
+    compileApi(libs.commonutils.reflect) {
         isTransitive = false
     }
-    compileApi("org.ow2.asm:asm:9.10.1")
-    compileApi("org.ow2.asm:asm-commons:9.10.1")
+    compileApi("org.ow2.asm:asm:9.11.1")
+    compileApi("org.ow2.asm:asm-commons:9.11.1")
 }
 
 tasks {
     processResources {
-        val apiVersion = project["geyser_version"].removeSuffix("-SNAPSHOT")
+        val apiVersion = libs.versions.geyser.get().removeSuffix("-SNAPSHOT")
 
         inputs.property("version", version)
         inputs.property("description", project["mod_description"])
@@ -70,10 +70,15 @@ tasks {
     shadowJar {
         configurations = listOf(compileApi)
         archiveClassifier.set("shaded")
-        mergeServiceFiles()
 
         relocate("javassist", "org.redlance.dima_dencep.mods.emotecraft.geyser.libs.javassist")
         relocate("org.objectweb", "org.redlance.dima_dencep.mods.emotecraft.geyser.libs.ow")
+
+        // Services
+        filesMatching("META-INF/services/**") {
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+        mergeServiceFiles()
     }
 
     downgradeJar {
@@ -93,7 +98,7 @@ tasks {
 
     shadeDowngradedApi {
         downgradeTo = targetGeyserJava
-        shadePath.set({ "org/redlance/dima_dencep/mods/emotecraft/geyser/libs/" })
+        shadePath.set("org/redlance/dima_dencep/mods/emotecraft/geyser/libs/")
         archiveClassifier.set("")
 
         onlyIf { !downgradeJar.get().state.skipped }
@@ -156,7 +161,14 @@ publishMods {
         announcementTitle = "Modrinth (Geyser)"
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = providers.gradleProperty("modrinth_id")
-        minecraftVersions.addAll(release_minecraft_versions)
+        val mcVer = libs.versions.minecraft.get()
+        minecraftVersionRange {
+            start = "1.21.11"
+            end = if ("-" in mcVer) "latestRelease" else mcVer
+        }
+        if ("-" in mcVer) {
+            minecraftVersions.add(mcVer)
+        }
         displayName = "Emotecraft $mod_version for Geyser"
         version = "$mod_version-geyser"
         environment = SERVER_ONLY

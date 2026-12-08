@@ -2,16 +2,16 @@ package io.github.kosmx.emotes.arch.library.modals;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 import java.net.URI;
 
 public abstract class BaseModalScreen extends Screen {
-    private final @Nullable Screen backgroundScreen;
+    protected final @Nullable Screen backgroundScreen;
     private @Nullable LinearLayout layout;
 
     protected BaseModalScreen(Component title, @Nullable Screen backgroundScreen) {
@@ -37,12 +37,35 @@ public abstract class BaseModalScreen extends Screen {
 
     protected abstract LayoutElement addBody();
 
+    protected LayoutElement createTextWidget(final Component message) {
+        MultiLineTextWidget body = new MultiLineTextWidget(message, this.font).setMaxWidth(240).setCentered(true);
+        body.setComponentClickHandler(style -> {
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl openUrl) {
+                ConfirmLinkScreen.confirmLinkNow(this, openUrl.uri());
+            }
+        });
+        body.active = McVersionCompat.INSTANCE.hasClickEvent(message); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
+        return body;
+    }
+
     @Override
     protected void init() {
         if (this.backgroundScreen != null) {
             this.backgroundScreen.init(this.width, this.height);
         }
 
+        buildLayout();
+        this.repositionElements();
+    }
+
+    protected void rebuildLayout() {
+        this.clearWidgets();
+        this.clearFocus();
+        buildLayout();
+        arrangeLayout();
+    }
+
+    private void buildLayout() {
         this.layout = LinearLayout.vertical();
 
         this.layout.addChild(new MultiLineTextWidget(this.title, this.font).setMaxWidth(240).setCentered(true),
@@ -53,12 +76,11 @@ public abstract class BaseModalScreen extends Screen {
                 settings -> settings.alignHorizontallyCenter().padding(2, 2, 2, 5)
         );
 
-        GridLayout gridLayout = this.layout.addChild(new GridLayout());
+        GridLayout gridLayout = this.layout.addChild(new GridLayout(), settings -> settings.alignHorizontallyCenter());
         gridLayout.defaultCellSetting().padding(2, 0, 2, 2);
         addButtons(gridLayout);
 
         this.layout.visitWidgets(this::addRenderableWidget);
-        this.repositionElements();
     }
 
     protected abstract void addButtons(GridLayout gridLayout);
@@ -69,25 +91,44 @@ public abstract class BaseModalScreen extends Screen {
             this.backgroundScreen.resize(this.width, this.height);
         }
 
+        arrangeLayout();
+    }
+
+    private void arrangeLayout() {
         this.layout.arrangeElements();
         FrameLayout.alignInRectangle(this.layout, this.getRectangle(), 0.5F, 0.5F);
     }
 
-    @Override
+    // 26.1-26.3
     public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+        extractModalBackground(graphics, mouseX, mouseY, a);
+    }
+
+    // 26.4+
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        extractModalBackground(graphics, 0, 0, 0.0F);
+    }
+
+    private void extractModalBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         if (this.backgroundScreen != null) {
-            this.backgroundScreen.extractBackground(graphics, mouseX, mouseY, a);
-            graphics.nextStratum();
-            this.backgroundScreen.extractRenderState(graphics, -1, -1, a);
-            graphics.nextStratum();
+            McVersionCompat.INSTANCE.extractBackgroundScreen(graphics, this.backgroundScreen, mouseX, mouseY, a);
             this.extractBlurredBackground(graphics);
         } else {
-            super.extractBackground(graphics, mouseX, mouseY, a);
+            if (this.isInGameUi()) {
+                this.extractTransparentBackground(graphics);
+            } else {
+                if (this.minecraft.level == null) {
+                    McVersionCompat.INSTANCE.extractPanorama(this, graphics, a);
+                }
+                this.extractBlurredBackground(graphics);
+                this.extractMenuBackground(graphics);
+            }
+            McVersionCompat.INSTANCE.extractDeferredSubtitles(this.minecraft);
         }
 
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                FriendsOverlayScreen.BACKGROUND_SPRITE,
+        McVersionCompat.INSTANCE.blitGuiTexturedSprite(
+                graphics,
+                McVersionCompat.INSTANCE.getModalBackgroundSprite(),
                 this.layout.getX() - 8,
                 this.layout.getY() - 8,
                 this.layout.getWidth() + 16,
@@ -105,23 +146,34 @@ public abstract class BaseModalScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        onClose();
+        if (closesOnOutsideClick()) {
+            onClose();
+        }
         return true;
+    }
+
+    protected boolean closesOnOutsideClick() {
+        return shouldCloseOnEsc();
     }
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.backgroundScreen);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.backgroundScreen);
     }
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return this.backgroundScreen != null && this.backgroundScreen.isPauseScreen(); // Pauses as the screen under it does
     }
 
     /** @return whether this privacy screen is the one currently displayed, so a background screen can skip blurring under it. */
     public static boolean isShowing(Minecraft minecraft) {
-        return minecraft.gui.screen() instanceof BaseModalScreen;
+        return McVersionCompat.INSTANCE.getScreen(minecraft) instanceof BaseModalScreen;
+    }
+
+    /** @return the screen {@code screen} is drawn over, if it's a modal */
+    public static @Nullable Screen backgroundOf(@Nullable Screen screen) {
+        return screen instanceof BaseModalScreen modal ? modal.backgroundScreen : null;
     }
 
     protected static Component link(String key, URI uri) {

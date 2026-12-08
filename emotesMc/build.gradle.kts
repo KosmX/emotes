@@ -1,58 +1,28 @@
+import org.redlance.graft.excludeMinecraftLibs
+
 plugins {
-    id("xyz.wagyourtail.unimined")
+    alias(libs.plugins.graft)
     `maven-publish`
 }
 
-unimined.minecraft {
-    version(project["minecraft_version"])
+graft {
+    vanillaLibrary {
+        modId = "emotesmc"
+        minecraftVersion = libs.versions.minecraft261
+        fabricLoaderVersion = libs.versions.fabricloader
 
-    mappings {
-        devNamespace("official")
+        compileOnly("org.jetbrains:annotations:26.0.2")
+        api(project(":emotesServer")) {
+            exclude(group = "org.jetbrains", module = "annotations")
+            excludeMinecraftLibs()
+        }
     }
-
-    source {
-        sourceGenerator.javaVersion = java_version
-        sourceGenerator.generator("1.12.0")
-    }
-
-    runs {
-        off = true
-    }
-
-    defaultRemapJar = false
-}
-
-dependencies {
-    api(project(":emotesServer")) {
-        exclude(group = "org.jetbrains", module = "annotations")
-
-        exclude(module = "gson")
-        exclude(module = "slf4j-api")
-        exclude(module = "fastutil")
-        exclude(module = "guava")
-        exclude(module = "netty-buffer")
-        exclude(module = "joml")
-    }
-}
-
-java {
-    withSourcesJar()
-}
-
-tasks.jar {
-    archiveClassifier = ""
 }
 
 publishing {
     publications {
-        register<MavenPublication>("mavenJava") {
-            artifactId = "emotesMc"
-
-            artifact(tasks.jar)
-            artifact(tasks.sourcesJar)
-
-            addDeps(project, configurations.api, "compile")
-
+        register<MavenPublication>("emotesMc") {
+            from(components["java"])
             withCustomPom("emotesMc", "Emotecraft common serverside Minecraft code")
         }
     }

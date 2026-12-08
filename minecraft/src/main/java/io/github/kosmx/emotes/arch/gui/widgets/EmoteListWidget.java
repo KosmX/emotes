@@ -1,11 +1,13 @@
 package io.github.kosmx.emotes.arch.gui.widgets;
 
+import com.google.common.base.Suppliers;
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.gui.widgets.search.ISearchEngine;
 import io.github.kosmx.emotes.arch.library.LibraryFolderEntry;
+import io.github.kosmx.emotes.arch.library.PagedFolderEntry;
 import io.github.kosmx.emotes.arch.screen.utils.BageUtils;
 import io.github.kosmx.emotes.arch.screen.utils.PageButton;
 import io.github.kosmx.emotes.main.EmoteHolder;
@@ -16,13 +18,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,9 +36,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEntry> {
     private static final List<Component> LAST_OPENED_PATH = new CopyOnWriteArrayList<>();
+    private static final long SCROLL_STOP_DELAY = 400L; // ms the list has to stay still to count as stopped
 
     private final LibraryFolderEntry libraryEntry = new LibraryFolderEntry(this);
     private final FolderEntry mainFolder = new FolderEntry(Component.translatable("emotecraft.folder.main"));
@@ -43,9 +48,9 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
     private FolderEntry lastClickedFolder;
     private ListEntry footer;
     private boolean compactMode;
+    private long lastScrollTime;
 
     private final PageButton backButton = new PageButton(Button.DEFAULT_HEIGHT, Button.DEFAULT_HEIGHT, RecipeBookPage.PAGE_BACKWARD_SPRITES, true, button -> {
-        if (!EmoteListWidget.this.active) return;
         setLastFolder(null);
         if (this.lastClickedFolder == null) {
             setScrollAmount(0);
@@ -93,15 +98,8 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
     }
 
     @Override
-    protected void extractItem(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, @NonNull ListEntry entry) {
-        try { // Concurrency issues
-            super.extractItem(graphics, mouseX, mouseY, a, entry);
-        } catch (Throwable ignored) {}
-    }
-
-    @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
+    protected void extractListSeparators(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractListSeparators(graphics);
         // Load the next chunk once scrolled near the end (or immediately while the content doesn't fill the viewport).
         if (!this.loadMore.isEmpty() && scrollAmount() >= maxScrollAmount() * 0.8) {
             List<Runnable> pending = new ArrayList<>(this.loadMore);
@@ -110,10 +108,25 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
     }
 
+    @Override
+    public void setScrollAmount(double scrollAmount) {
+        double previous = scrollAmount();
+        super.setScrollAmount(scrollAmount);
+        if (scrollAmount() != previous) this.lastScrollTime = Util.getMillis();
+    }
+
+    /** @return whether the list scrolled in the last {@link #SCROLL_STOP_DELAY} ms, so its rows may still be sliding under the cursor. */
+    public boolean isScrolling() {
+        return Util.getMillis() - this.lastScrollTime < SCROLL_STOP_DELAY;
+    }
+
     public void setEmotes(Iterable<EmoteHolder> list, boolean showInvalid) {
-        this.releaseEntries();
+        boolean showLibrary = PlatformTools.getConfig().cloudLibraryStatus.get().showEntry;
+        for (ListEntry entry : this.mainFolder.entries.values()) {
+            if (entry != this.libraryEntry || !showLibrary) entry.onRemoved(); // The library entry put back keeps its stream and rows
+        }
         this.mainFolder.entries.clear();
-        if (PlatformTools.getConfig().cloudLibraryStatus.get().showEntry) {
+        if (showLibrary) {
             this.mainFolder.entries.put("emotecraftlibrary", this.libraryEntry);
         }
         for (EmoteHolder emoteHolder : list) {
@@ -167,10 +180,10 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         this.footer = footer;
     }
 
-    private FolderEntry openFolder() {
+    public FolderEntry openFolder() {
         FolderEntry folder = this.mainFolder;
-        while (folder.next != null && folder.entries.containsValue(folder.next)) {
-            folder = folder.next;
+        for (FolderEntry child = folder.openChild(); child != null; child = folder.openChild()) {
+            folder = child;
         }
         return folder;
     }
@@ -178,11 +191,17 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
     public void refreshFilter() {}
 
     /**
-     * Notifies every entry (recursively) that it is being removed from the list, e.g. when the list
-     * is rebuilt or the screen is closed. Library folders use this to close their live connection.
+     * Notifies every entry (recursively) that it is being removed from the list, e.g. when the screen
+     * is closed. Library folders use this to close their live connection.
      */
     public void releaseEntries() {
         this.mainFolder.entries.values().forEach(ListEntry::onRemoved);
+    }
+
+    /** Counterpart of {@link #releaseEntries}: only the main folder's open child, which brings back what is open inside it. */
+    public void reopenEntries() {
+        FolderEntry open = this.mainFolder.openChild();
+        if (open != null) open.onOpen();
     }
 
     public FolderEntry createFoldersTree(List<Component> folders) {
@@ -216,16 +235,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
 
     @Override
     public void updateSize(int width, @NonNull HeaderAndFooterLayout layout) {
-        super.updateSize(width, layout);
-        if (this.compactMode) {
-            layout.arrangeElements();
-            refreshScrollAmount();
-        }
-    }
-
-    @Override
-    public void updateSizeAndPosition(int width, int height, int x, int y) {
-        super.updateSizeAndPosition(compactMode ? width / 3 : width, height, x, y);
+        setSize(this.compactMode ? width / 3 : width, layout.getContentHeight()); // Only the size, the layout places us afterwards
     }
 
     @Override
@@ -238,7 +248,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         super.setSelected(selected);
         if (selected instanceof FolderEntry folder) {
             this.lastClickedFolder = folder;
-            setLastFolder(folder);
+            folder.select();
         }
     }
 
@@ -259,18 +269,41 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
 
         public final Component name;
         public final Component description;
+        public final Component author;
         public final List<Component> bages;
         private final boolean descriptionBlank;
+        private final boolean hasSubtext;
 
         public ListEntry(@NotNull Component name, Component description, List<Component> bages) {
-            this.name = name;
-            this.description = description;
-            this.bages = bages;
-            this.descriptionBlank = StringUtils.isBlank(description.getString()); // description is final; avoid rebuilding the string every frame
+            this(name, description, CommonComponents.EMPTY, bages);
         }
 
-        @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        public ListEntry(@NotNull Component name, Component description, Component author, List<Component> bages) {
+            this.name = name;
+            this.description = description;
+            this.author = author;
+            this.bages = bages;
+            this.descriptionBlank = StringUtils.isBlank(description.getString()); // description is final; avoid rebuilding the string every frame
+            this.hasSubtext = !author.getString().isEmpty(); // author is final; avoid re-rendering the string every frame
+        }
+
+        // 26.1-26.3
+        public final void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            extractEntryContentSafe(graphics, hovered);
+        }
+
+        // 26.4+
+        public final void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            extractEntryContentSafe(graphics, hovered);
+        }
+
+        private void extractEntryContentSafe(GuiGraphicsExtractor graphics, boolean hovered) {
+            try { // Concurrency issues
+                extractEntryContent(graphics, hovered);
+            } catch (Throwable ignored) {}
+        }
+
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             int maxX = getContentRight() - (compactMode && scrollable() ? 7 : 0);
             graphics.enableScissor(getX() - 1, getY() - 1, maxX, getY() + getHeight() + 1);
             if (hovered) {
@@ -281,21 +314,26 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
             int top = getContentY() + contentShift(); // Vertically center the whole text block within the row.
 
             int maxBadgesWidth = Math.max(maxX - minecraft.font.width(this.name), maxX / 3) - (getContentX() + START_OFFSET);
-            int badgeWidth = BageUtils.extractBadges(graphics, minecraft.font, this.bages, maxX, top, maxBadgesWidth, true);
+            int badgeWidth = BageUtils.extractBadges(graphics, minecraft.font, badges(), maxX, top, maxBadgesWidth, true);
             graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(this.name, getContentX() + START_OFFSET, getContentX() + START_OFFSET, maxX - badgeWidth, top, top + lineHeight);
             graphics.text(minecraft.font, this.description, getContentX() + START_OFFSET, top + DESCRIPTION_Y, -8355712);
-            extractAdditionalContent(graphics, mouseX, mouseY, hovered, a);
+            extractAdditionalContent(graphics, hovered);
             graphics.disableScissor();
         }
 
-        protected abstract void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta);
+        protected abstract void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered);
+
+        @Override
+        public boolean isMouseOver(double mouseX, double mouseY) {
+            return super.isMouseOver(mouseX, mouseY) && !(isOverScrollbar(mouseX, mouseY) && scrollable()); // The compact list draws its scrollbar over the rows
+        }
 
         @Override
         public @NotNull Component getNarration() {
             return this.name;
         }
 
-        /** Called when this entry becomes active in the list (a folder is opened, or an emote is shown). */
+        /** Called when this entry, a folder, is opened, or reopened by {@link EmoteListWidget#reopenEntries}. */
         protected void onOpen() {}
 
         /** Called when this entry is removed from the list (its parent folder is cleared or rebuilt). */
@@ -303,7 +341,12 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
 
         /** @return {@code true} when {@link #extractAdditionalContent} draws a line below the name (e.g. the author). */
         protected boolean hasSubtext() {
-            return false;
+            return this.hasSubtext;
+        }
+
+        /** @return the badges drawn right of the name */
+        protected List<Component> badges() {
+            return this.bages;
         }
 
         /** Vertical offset that centers the name/description/sub-text block within the row. */
@@ -325,6 +368,16 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
             return this.descriptionBlank ? DESCRIPTION_Y : SUBTEXT_Y;
         }
 
+        protected void extractAuthor(GuiGraphicsExtractor graphics) {
+            if (!hasSubtext()) return;
+
+            Component text = Component.translatable("emotecraft.emote.author")
+                    .withStyle(ChatFormatting.GOLD)
+                    .append(this.author);
+
+            graphics.text(minecraft.font, text, getContentX() + START_OFFSET, getContentY() + contentShift() + subtextY(), -8355712);
+        }
+
         public boolean matches(String string) {
             return name.getString().toLowerCase().contains(string.toLowerCase());
         }
@@ -340,6 +393,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         /**
          * Lower sorts first. Gives every entry type a single, total sort order (loading &lt; library folder &lt;
          * folder &lt; emote), so mixing types in one {@link #compareTo} never violates the comparator contract.
+         * Library rows compare equal among themselves to keep their folder's order, so they're only sorted with each other and loading rows.
          */
         protected int sortPriority() {
             return 100;
@@ -360,7 +414,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             Component path = appendScreenPath(mainFolder, Component.empty());
             if (compactMode) {
                 graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(path,
@@ -374,7 +428,7 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
             // no-op
         }
 
@@ -405,29 +459,13 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
     }
 
     public abstract class EmoteLikeEntry extends ListEntry {
-        public final Component author;
-        private final boolean hasSubtext;
-
         public EmoteLikeEntry(@NotNull Component name, Component description, Component author, List<Component> bages) {
-            super(name, description, bages);
-            this.author = author;
-            this.hasSubtext = !author.getString().isEmpty(); // author is final; avoid re-rendering the string every frame
+            super(name, description, author, bages);
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            if (hasSubtext()) {
-                Component text = Component.translatable("emotecraft.emote.author")
-                        .withStyle(ChatFormatting.GOLD)
-                        .append(this.author);
-
-                graphics.text(minecraft.font, text, getContentX() + START_OFFSET, getContentY() + contentShift() + subtextY(), -8355712);
-            }
-        }
-
-        @Override
-        protected boolean hasSubtext() {
-            return this.hasSubtext;
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            extractAuthor(graphics);
         }
 
         public abstract CompletableFuture<Animation> getEmote();
@@ -463,7 +501,8 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         public static final Identifier FOLDER_OPEN = McUtils.newIdentifier("textures/folder_open.png");
         public static final Component FOLDER_DESC = Component.translatable("emotecraft.folder");
 
-        protected final Map<Object, ListEntry> entries = new HashMap<>();
+        protected final SequencedMap<Object, ListEntry> entries = new LinkedHashMap<>();
+        private final Supplier<List<Component>> badges = Suppliers.memoize(() -> List.of(Component.translatable("emotecraft.folder.emotes", countEmotes()).withStyle(ChatFormatting.GRAY)));
         private FolderEntry next;
 
         private FolderEntry(Object obj) {
@@ -471,17 +510,36 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
         }
 
         public FolderEntry(@NotNull Component name, @NotNull Component description) {
-            super(name, description, Collections.emptyList());
+            this(name, description, CommonComponents.EMPTY);
+        }
+
+        public FolderEntry(@NotNull Component name, @NotNull Component description, Component author) {
+            super(name, description, author, Collections.emptyList());
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, hovering ? FOLDER_OPEN : FOLDER, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
+            McVersionCompat.INSTANCE.blitGuiTextured(graphics, hovering ? FOLDER_OPEN : FOLDER, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+        }
+
+        @Override
+        protected List<Component> badges() {
+            return this.badges.get();
+        }
+
+        /** @return the emotes in this folder and its subfolders */
+        protected int countEmotes() {
+            int count = 0;
+            for (ListEntry entry : this.entries.values()) {
+                count += entry instanceof FolderEntry folder ? folder.countEmotes() : 1;
+            }
+            return count;
         }
 
         @Override
         protected void collectEmotes(Consumer<ListEntry> collection) {
-            if (this.next == null || !this.entries.containsValue(this.next)) {
+            FolderEntry open = openChild();
+            if (open == null) {
                 for (var entry : this.entries.values()) {
                     if (entry instanceof FolderEntry folder) {
                         boolean isInvalid = StringUtils.isBlank(this.name.getString());
@@ -497,8 +555,13 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
                     }
                 }
             } else {
-                this.next.collectEmotes(collection);
+                open.collectEmotes(collection);
             }
+        }
+
+        /** @return the child folder open in this one, if any */
+        private @Nullable FolderEntry openChild() {
+            return this.next != null && this.entries.containsValue(this.next) ? this.next : null;
         }
 
         public boolean setLastFolder(FolderEntry folder) {
@@ -510,6 +573,11 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
                 return this.next.setLastFolder(folder);
             }
             return setSelectedFolder(folder);
+        }
+
+        /** Opens this folder once it's selected; a search result may live elsewhere than the open folder. */
+        protected void select() {
+            EmoteListWidget.this.setLastFolder(this);
         }
 
         public boolean setSelectedFolder(FolderEntry folder) {
@@ -530,10 +598,12 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
             }
         }
 
-        /** Removes and notifies every child entry. */
-        protected void clearChildren() {
-            this.entries.values().forEach(ListEntry::onRemoved);
-            this.entries.clear();
+        /** Puts {@code entry} under {@code key}, in place of the child there, which is notified; a new key goes last. */
+        protected void putChild(Object key, ListEntry entry) {
+            ListEntry replaced = this.entries.put(key, entry);
+            if (replaced != null && replaced != entry) {
+                replaced.onRemoved();
+            }
         }
 
         /** Removes and notifies the child mapped to {@code key}, if present. */
@@ -565,14 +635,15 @@ public class EmoteListWidget extends ObjectSelectionList<EmoteListWidget.ListEnt
 
         /**
          * Called on the currently open folder each time the (unfiltered) list is rebuilt, so a folder can
-         * append its own footer or register lazy pagination. No-op by default; {@link LibraryFolderEntry} overrides it.
+         * append its own footer or register lazy pagination. No-op by default; {@link PagedFolderEntry} overrides it.
          */
         public void paginate(EmoteListWidget widget) {}
 
         @Override
         public void searchFor(String search, Predicate<ListEntry> matcher, Consumer<ListEntry> results) {
-            if (this.next != null && this.entries.containsValue(this.next)) {
-                this.next.searchFor(search, matcher, results);
+            FolderEntry open = openChild();
+            if (open != null) {
+                open.searchFor(search, matcher, results);
             } else {
                 for (var entry : this.entries.values()) {
                     if (entry instanceof FolderEntry folder && StringUtils.isBlank(this.name.getString())) {

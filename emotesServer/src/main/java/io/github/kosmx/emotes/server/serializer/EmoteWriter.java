@@ -1,10 +1,12 @@
 package io.github.kosmx.emotes.server.serializer;
 
 import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationImage;
+import io.github.kosmx.emotes.common.network.objects.SongPacket;
+import io.github.kosmx.emotes.common.opus.OpusSound;
 import io.github.kosmx.emotes.common.tools.MathHelper;
 import io.github.kosmx.emotes.server.serializer.type.IWriter;
-import net.raphimc.noteblocklib.NoteBlockLib;
-import net.raphimc.noteblocklib.model.song.Song;
+import org.redlance.smalt.image.ImageFormat;
 
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -30,20 +32,25 @@ public class EmoteWriter {
         if (format.onlyEmoteFile()) {
             String fileName = EmoteSerializer.getBaseName(file.getFileName().toString());
 
-            if (animation.data().getBinary("iconData") instanceof ByteBuffer iconData) {
+            if (animation.data().getImage("iconData") instanceof AnimationImage icon) {
                 Path iconPath = exportDir.resolve(fileName + ".png");
                 if (Files.exists(iconPath)) throw new FileAlreadyExistsException(iconPath.toString());
 
                 try (OutputStream iconStream = Files.newOutputStream(iconPath)) {
-                    iconStream.write(MathHelper.safeGetBytesFromBuffer(iconData));
-                    iconStream.flush();
+                    icon.write(ImageFormat.PNG, iconStream);
                 }
             }
 
-            if (animation.data().getRaw("song") instanceof Song song) {
+            if (animation.data().getRaw(SongPacket.OPUS_KEY) instanceof OpusSound sound) {
+                Path soundPath = exportDir.resolve(fileName + ".opus");
+                if (Files.exists(soundPath)) throw new FileAlreadyExistsException(soundPath.toString());
+                sound.write(soundPath);
+            }
+
+            if (animation.data().getBinary(SongPacket.NBS_KEY) instanceof ByteBuffer song) {
                 Path songPath = exportDir.resolve(fileName + ".nbs");
                 if (Files.exists(songPath)) throw new FileAlreadyExistsException(songPath.toString());
-                NoteBlockLib.writeSong(song, songPath);
+                Files.write(songPath, MathHelper.safeGetBytesFromBuffer(song));
             }
         }
     }

@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.screen;
 
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
@@ -46,15 +47,15 @@ public class ExportMenu extends Screen {
         GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(2);
 
         for (IWriter serializer : UniversalEmoteSerializer.WRITERS) {
-            rowHelper.addChild(Button.builder(Component.translatable("emotecraft.export", serializer.getExtension()), button -> {
+            rowHelper.addChild(Button.builder(Component.translatable("emotecraft.export", serializer.getExtension()), _ -> {
                 if (!serializer.possibleDataLoss()) {
                     exportEmotesInFormat(serializer);
                     return;
                 }
 
-                this.minecraft.gui.setScreen(new ConfirmScreen(choice -> {
+                McVersionCompat.INSTANCE.setScreen(this.minecraft, new ConfirmScreen(choice -> {
                     if (choice) exportEmotesInFormat(serializer);
-                    this.minecraft.gui.setScreen(this);
+                    McVersionCompat.INSTANCE.setScreen(this.minecraft, this);
                 }, DATA_LOSS_MSG, DATA_LOSS_DESCR) {
                     @Override
                     protected void addButtons(LinearLayout layout) {
@@ -69,10 +70,10 @@ public class ExportMenu extends Screen {
 
         LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
 
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, _ -> onClose())
                 .build()
         );
-        footer.addChild(Button.builder(EmoteMenu.OPEN_FOLDER, button ->PlatformTools.openExternalEmotesDir())
+        footer.addChild(Button.builder(EmoteMenu.OPEN_FOLDER, _ ->PlatformTools.openExternalEmotesDir())
                 .build()
         );
 
@@ -116,6 +117,6 @@ public class ExportMenu extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.parent);
     }
 }

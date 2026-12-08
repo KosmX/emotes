@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.kosmx.emotes.arch.mixin.mc262plus",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "Gui262PlusMixin",
+    "IntegratedServer262PlusMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

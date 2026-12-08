@@ -20,9 +20,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -50,16 +50,26 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
         tick();
     }
 
-    @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, this.isAnimFinishing ? mouseX : 0, this.isAnimFinishing ? mouseY : 0, a);
+    public boolean suppressesHover() {
+        return !this.isAnimFinishing;
     }
 
     protected abstract void updateRectangle(float progress);
     protected abstract void getDirectionVector(Vector2f out);
 
+    // 26.1-26.3
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        extractChooseElement(graphics);
+    }
+
+    // 26.4+
+    @Override
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        extractChooseElement(graphics);
+    }
+
+    private void extractChooseElement(GuiGraphicsExtractor graphics) {
         boolean doHoverPart = this.parent.controller.doHoverPart(this);
 
         float progress = this.parent instanceof PreviewFastChooseWidget widget ? widget.getAnimTime() : 0.0F;
@@ -68,18 +78,19 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
 
         updateRectangle(easedProgress);
         extractBackground(graphics);
-        if (isHoveredOrFocused() && doHoverPart) extractHover(graphics);
+        boolean hoveredOrFocused = isHovered() || isFocused();
+        if (hoveredOrFocused && doHoverPart) extractHover(graphics);
 
         EmoteHolder emoteHolder = getEmote();
         if (this.parent.controller.supportsKeyboardNavigation() && emoteHolder != null) extractTileId(graphics, easedProgress);
 
         if (emoteHolder != null && PlatformTools.getConfig().showIconsIfPossible.get() && emoteHolder.getIconIdentifier() != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, emoteHolder.getIconIdentifier(), getX(), getY(), 0.0F, 0.0F, getWidth(), getHeight(), 256, 256, 256, 256);
+            McVersionCompat.INSTANCE.blitGuiTextured(graphics, emoteHolder.getIconIdentifier(), getX(), getY(), 0.0F, 0.0F, getWidth(), getHeight(), 256, 256, 256, 256);
         } else if (emoteHolder != null || !PlatformTools.getConfig().showIconsIfPossible.get()) {
-            super.extractWidgetRenderState(graphics, getX() + (getWidth() / 2), getY() + (getHeight() / 2), a);
+            extractPreview(graphics, 0, 0, false);
         }
 
-        if (isHoveredOrFocused() && emoteHolder != null) {
+        if (hoveredOrFocused && emoteHolder != null) {
             setTooltip(Tooltip.create(emoteHolder.name));
             setTooltipDelay(Duration.ZERO);
         } else setTooltip(null);
@@ -91,7 +102,7 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
 
     protected void extractBackground(GuiGraphicsExtractor graphics) {
         Identifier texture = EmotecraftTexture.MENU_LIST_BACKGROUND.identifier(Minecraft.getInstance().level != null);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX() + 1, getY() + 1, getRight(), getBottom(), getWidth() - 2, getHeight() - 2, 32, 32);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture, getX() + 1, getY() + 1, getRight(), getBottom(), getWidth() - 2, getHeight() - 2, 32, 32);
         WidgetOutliner.extractOutline(graphics, this, -1);
     }
 
@@ -175,8 +186,9 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
         boolean shouldPlayAgain = holder == null || holder.getEmote().loopType().shouldPlayAgain(null, holder.getEmote());
         boolean updated = playAnimation(holder == null ? null : holder.getEmote(), shouldPlayAgain ? Animation.LoopType.DEFAULT : Animation.LoopType.LOOP, true, previewTick);
 
-        super.pause(!updated && !isHoveredOrFocused());
-        if (updated || isHoveredOrFocused()) super.tick();
+        boolean hoveredOrFocused = isHovered() || isFocused();
+        super.pause(!updated && !hoveredOrFocused);
+        if (updated || hoveredOrFocused) super.tick();
     }
 
     protected static float calculatePreviewTick(Animation animation) {
