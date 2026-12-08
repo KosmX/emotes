@@ -28,7 +28,7 @@ playeranimlib = "1.3.0+mc.26.x"
 bendablecuboids = "2.0.4+mc.26.2"
 commonutils = "1.3.8"
 redlanceemotes = "2.4.3"
-platformtools = "4.2.2"
+platformtools = "4.2.3"
 concentus = "1.0.0"
 
 # Third party
