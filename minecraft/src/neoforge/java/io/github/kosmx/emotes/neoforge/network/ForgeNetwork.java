@@ -11,6 +11,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.HandlerThread;
 
 @EventBusSubscriber(modid = CommonData.MOD_ID)
 public class ForgeNetwork {
@@ -32,11 +33,12 @@ public class ForgeNetwork {
                 )
 
                 .optional()
+                .executesOn(HandlerThread.NETWORK)
                 .configurationBidirectional(NetworkPlatformTools.EMOTE_CHANNEL_ID, null,
                         (arg, ctx) -> {
                             try {
                                 ((ConfigEmotesNetworkMixin) ctx.connection()).emotecraft$receiveConfigMessage(arg.packet(), ctx.connection()::send);
-                                ctx.finishCurrentTask(McConfigTask.TYPE);
+                                ctx.enqueueWork(() -> ctx.finishCurrentTask(McConfigTask.TYPE));
                             } catch (Exception e) {
                                 CommonData.LOGGER.error("Invalid Emotecraft packet!", e);
                                 ctx.disconnect(Component.literal(CommonData.MOD_ID + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())));
