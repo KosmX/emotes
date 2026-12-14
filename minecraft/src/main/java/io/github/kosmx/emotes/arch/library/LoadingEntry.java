@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.library;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -19,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public class LoadingEntry extends EmoteListWidget.ListEntry {
-    protected static final Component LOADING = Component.translatable("gui.friends.button.loading");
+    protected static final Component LOADING = McVersionCompat.INSTANCE.getLoadingMessage();
 
     private final @Nullable Component message;
     private final @Nullable CompletableFuture<?> future;

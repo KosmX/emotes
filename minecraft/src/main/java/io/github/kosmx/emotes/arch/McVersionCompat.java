@@ -60,6 +60,8 @@ public interface McVersionCompat extends AdvancedService {
     WeighedSoundEvents createEmoteSoundEvents(Sound sound);
     void releaseSkinTexture(Identifier texturePath);
 
+    Component getLoadingMessage();
+
     void setScreen(Minecraft mc, @Nullable Screen screen);
     @Nullable Screen getScreen(Minecraft mc);
     ToastManager getToastManager(Minecraft mc);

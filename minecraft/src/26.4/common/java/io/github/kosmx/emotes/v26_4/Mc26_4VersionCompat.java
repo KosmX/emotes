@@ -65,6 +65,11 @@ public final class Mc26_4VersionCompat implements Mc263PlusVersionCompat {
     }
 
     @Override
+    public Component getLoadingMessage() {
+        return Component.translatable("gui.loading");
+    }
+
+    @Override
     public boolean hasClickEvent(Component component) {
         return component.visitUnbounded((style, _) -> Optional.ofNullable(style.getClickEvent()), Style.EMPTY).isPresent();
     }

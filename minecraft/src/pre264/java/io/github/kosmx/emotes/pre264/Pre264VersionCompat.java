@@ -84,4 +84,9 @@ public interface Pre264VersionCompat extends McVersionCompat {
         float lookY = followMouse ? mouseY : (y0 + y1) / 2.0F;
         InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, scale, yOffset, lookX, lookY, entity);
     }
+
+    @Override
+    default Component getLoadingMessage() {
+        return Component.translatable("gui.friends.button.loading");
+    }
 }
