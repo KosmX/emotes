@@ -10,7 +10,6 @@ import io.github.kosmx.emotes.common.tools.UUIDMap;
 import org.redlance.smalt.MediaException;
 import org.redlance.smalt.image.ImageFormat;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
