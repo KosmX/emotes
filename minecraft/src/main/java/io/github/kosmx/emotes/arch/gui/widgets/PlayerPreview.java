@@ -71,13 +71,14 @@ public class PlayerPreview extends AbstractWidget implements LayoutElement {
     }
 
     protected void extractPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean followMouse) {
-        float progress = this.visibility.get() * this.alpha;
-        if (progress <= 0.0F) return;
+        float progress = this.visibility.get();
+        float opacity = progress * this.alpha;
+        if (opacity <= 0.0F) return;
 
         graphics.pose().pushMatrix();
 
         if (this.renderBackground) {
-            float alpha = progress * 0.5F;
+            float alpha = opacity * 0.5F;
             graphics.fill(getX() + 1, getY() + 1, getRight() - 1, getBottom() - 1, ARGB.black(alpha));
             WidgetOutliner.extractOutline(graphics, this, ARGB.white(alpha));
         }
@@ -85,6 +86,7 @@ public class PlayerPreview extends AbstractWidget implements LayoutElement {
         graphics.enableScissor(getX(), getY(), getRight(), getBottom());
 
         try {
+            this.mannequin.previewAlpha = opacity;
             int scale = getHeight() / (this.renderBackground ? 3 : 2);
             McVersionCompat.INSTANCE.extractEntityInInventory(
                     graphics, getX(), getY(), getRight(), getBottom(),

@@ -17,6 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 public class UnsafeMannequin extends ClientMannequin {
+    public float previewAlpha = 1.0F;
+
     public UnsafeMannequin(@Nullable ClientLevel clientLevel, GameProfile gameProfile) {
         super(Objects.requireNonNullElse(clientLevel, UnsafeClientLevel.INSTANCE), Minecraft.getInstance().playerSkinRenderCache());
         setProfile(ResolvableProfile.createResolved(gameProfile));
