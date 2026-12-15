@@ -74,13 +74,22 @@ public abstract class AbstractFastChooseWidget extends AbstractWidget implements
 
         graphics.text(font, text, centerX - (textWidth / 2), centerY - (font.lineHeight / 2), -1);
 
+        // All slots share a frame. Vanilla checks hover before it draws each widget.
+        float progress = openingProgress();
         for (AbstractWidget widget : this.elements) {
-            if (widget instanceof PlayerChooseElement element && element.suppressesHover()) {
-                McVersionCompat.INSTANCE.extractRenderableWithoutMouse(widget, graphics, a);
-            } else {
-                McVersionCompat.INSTANCE.extractRenderable(widget, graphics, mouseX, mouseY, a);
+            if (widget instanceof PlayerChooseElement element) {
+                element.layout(progress);
+                if (progress <= 0.9F) {
+                    McVersionCompat.INSTANCE.extractRenderableWithoutMouse(widget, graphics, a);
+                    continue;
+                }
             }
+            McVersionCompat.INSTANCE.extractRenderable(widget, graphics, mouseX, mouseY, a);
         }
+    }
+
+    protected float openingProgress() {
+        return 1.0F;
     }
 
     public int globalPadding() {

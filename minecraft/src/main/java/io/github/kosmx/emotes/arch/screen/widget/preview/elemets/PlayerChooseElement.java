@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import com.mojang.authlib.GameProfile;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.ExtraAnimationData;
-import com.zigythebird.playeranimcore.easing.EasingType;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.gui.widgets.PlayerPreview;
 import io.github.kosmx.emotes.arch.library.LibraryModals;
@@ -13,14 +13,11 @@ import io.github.kosmx.emotes.arch.screen.utils.EmotecraftTexture;
 import io.github.kosmx.emotes.arch.screen.utils.WidgetOutliner;
 import io.github.kosmx.emotes.arch.screen.widget.AbstractFastChooseWidget;
 import io.github.kosmx.emotes.arch.screen.widget.IChooseElement;
-import io.github.kosmx.emotes.arch.screen.widget.preview.PreviewFastChooseWidget;
 import io.github.kosmx.emotes.main.EmoteHolder;
-import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
-import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.sounds.SoundManager;
@@ -33,12 +30,10 @@ import org.jspecify.annotations.NonNull;
 import java.time.Duration;
 
 public abstract class PlayerChooseElement extends PlayerPreview implements IChooseElement {
-    private static final Float2FloatFunction EASING_TRANSFORMER = EasingType.EASE_IN_CIRC.buildTransformer(null);
-
     protected final AbstractFastChooseWidget parent;
     protected final int id;
 
-    private boolean isAnimFinishing;
+    private float openingProgress;
 
     public PlayerChooseElement(AbstractFastChooseWidget parent, GameProfile profile, int id) {
         super(profile, 0, 0, 0, 0, false);
@@ -50,8 +45,9 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
         tick();
     }
 
-    public boolean suppressesHover() {
-        return !this.isAnimFinishing;
+    public void layout(float progress) {
+        this.openingProgress = progress;
+        updateRectangle(progress);
     }
 
     protected abstract void updateRectangle(float progress);
@@ -74,17 +70,12 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
         this.isHovered &= !this.parent.dropdowns.isMouseOver(compat.getMouseX(graphics, mouseX), compat.getMouseY(graphics, mouseY)); // The shown menu covers it there
         boolean doHoverPart = this.parent.controller.doHoverPart(this);
 
-        float progress = this.parent instanceof PreviewFastChooseWidget widget ? widget.getAnimTime() : 0.0F;
-        float easedProgress = 1.0F - EASING_TRANSFORMER.get(progress);
-        this.isAnimFinishing = easedProgress > 0.9F;
-
-        updateRectangle(easedProgress);
         extractBackground(graphics);
         boolean hoveredOrFocused = isHovered() || isFocused();
         if (hoveredOrFocused && doHoverPart) extractHover(graphics);
 
         EmoteHolder emoteHolder = getEmote();
-        if (this.parent.controller.supportsKeyboardNavigation() && emoteHolder != null) extractTileId(graphics, easedProgress);
+        if (this.parent.controller.supportsKeyboardNavigation() && emoteHolder != null) extractTileId(graphics, this.openingProgress);
 
         if (emoteHolder != null && PlatformTools.getConfig().showIconsIfPossible.get() && emoteHolder.getIconIdentifier() != null) {
             McVersionCompat.INSTANCE.blitGuiTextured(graphics, emoteHolder.getIconIdentifier(), getX(), getY(), 0.0F, 0.0F, getWidth(), getHeight(), 256, 256, 256, 256);

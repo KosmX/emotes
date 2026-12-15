@@ -98,10 +98,10 @@ public interface Pre264VersionCompat extends McVersionCompat {
     }
 
     @Override
-    default void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse) {
+    default void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse) {
         float lookX = followMouse ? mouseX : (x0 + x1) / 2.0F;
         float lookY = followMouse ? mouseY : (y0 + y1) / 2.0F;
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, scale, yOffset, lookX, lookY, entity);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, (int) scale, yOffset, lookX, lookY, entity);
     }
 
     @Override

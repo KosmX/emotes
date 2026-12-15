@@ -122,7 +122,7 @@ public final class Mc26_4VersionCompat implements Mc263PlusVersionCompat {
     }
 
     @Override
-    public void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse) {
+    public void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse) {
         if (followMouse) {
             EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, scale, yOffset, entity);
         } else {

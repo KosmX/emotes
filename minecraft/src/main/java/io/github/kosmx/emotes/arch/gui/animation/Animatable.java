@@ -10,8 +10,11 @@ public final class Animatable {
 
     public Animatable(float value, Tween tween) {
         this.tween = tween;
-        this.from = value;
-        this.to = value;
+        snapTo(value);
+    }
+
+    public void snapTo(float value) {
+        this.from = this.to = value;
     }
 
     public void animateTo(float target) {
@@ -22,6 +25,7 @@ public final class Animatable {
     }
 
     public float get() {
+        if (this.from == this.to) return this.to;
         return Mth.lerp(this.tween.at(this.timeline.elapsedTicks()), this.from, this.to);
     }
 

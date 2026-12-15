@@ -83,7 +83,7 @@ public interface McVersionCompat extends AdvancedService {
     void extractBackgroundScreen(GuiGraphicsExtractor graphics, Screen backgroundScreen, int mouseX, int mouseY, float partialTick);
     void extractPanorama(Screen screen, GuiGraphicsExtractor graphics, float partialTick);
     void extractDeferredSubtitles(Minecraft mc);
-    void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse);
+    void extractEntityInInventory(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float scale, float yOffset, float mouseX, float mouseY, LivingEntity entity, boolean followMouse);
 
     OptionInstance<Boolean> createBooleanOption(
             String caption,

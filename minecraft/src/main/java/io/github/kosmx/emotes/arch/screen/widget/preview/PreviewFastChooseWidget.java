@@ -2,25 +2,29 @@ package io.github.kosmx.emotes.arch.screen.widget.preview;
 
 import com.mojang.authlib.GameProfile;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.gui.animation.Timeline;
+import io.github.kosmx.emotes.arch.gui.animation.Tween;
 import io.github.kosmx.emotes.arch.gui.dropdown.DropdownLayer;
 import io.github.kosmx.emotes.arch.gui.widgets.PlayerPreview;
 import io.github.kosmx.emotes.arch.screen.widget.AbstractFastChooseWidget;
 import io.github.kosmx.emotes.arch.screen.widget.FastChooseController;
 import io.github.kosmx.emotes.arch.screen.widget.preview.elemets.PlayerChooseCircleElement;
 import io.github.kosmx.emotes.arch.screen.widget.preview.elemets.PlayerChooseSquareElement;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.util.EasingType;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 public class PreviewFastChooseWidget extends AbstractFastChooseWidget {
-    private final boolean animated;
-    private float animTime = 1.0F;
+    private static final Tween OPENING = new Tween(SharedConstants.TICKS_PER_SECOND / 3.0F, EasingType.OUT_CIRC);
+    private final @Nullable Timeline opening;
 
     public PreviewFastChooseWidget(FastChooseController controller, DropdownLayer dropdowns, boolean animated, int x, int y, int size) {
         super(controller, dropdowns, x, y, size, CommonComponents.EMPTY);
-        this.animated = animated;
 
         GameProfile profile = Minecraft.getInstance().getGameProfile();
         if (PlatformTools.getConfig().oldChooseWheel.get()) {
@@ -42,6 +46,7 @@ public class PreviewFastChooseWidget extends AbstractFastChooseWidget {
             addChild(new PlayerChooseSquareElement(this, profile, 6, 0, 1));
             addChild(new PlayerChooseSquareElement(this, profile, 7, 1, 1));
         }
+        this.opening = animated ? new Timeline() : null;
     }
 
     @Override
@@ -54,12 +59,10 @@ public class PreviewFastChooseWidget extends AbstractFastChooseWidget {
         for (AbstractWidget widget : this.children()) {
             if (widget instanceof PlayerPreview preview) preview.tick();
         }
-        if (this.animated) {
-            this.animTime = Math.max(0.0F, this.animTime - 0.15F);
-        }
     }
 
-    public float getAnimTime() {
-        return this.animated ? this.animTime : 0.0F;
+    @Override
+    protected float openingProgress() {
+        return this.opening == null ? 1.0F : OPENING.at(this.opening.elapsedTicks());
     }
 }
