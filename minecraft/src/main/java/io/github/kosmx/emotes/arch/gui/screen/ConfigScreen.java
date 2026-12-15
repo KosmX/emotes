@@ -12,11 +12,13 @@ import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.common.SerializableConfig;
 import io.github.kosmx.emotes.main.config.ClientConfig;
 import io.github.kosmx.emotes.server.config.Serializer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -24,7 +26,9 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -37,6 +41,8 @@ import java.util.function.Consumer;
  */
 public class ConfigScreen extends OptionsSubScreen {
     private static final Component TITLE = Component.translatable("emotecraft.otherconfig");
+    private static final Component SUPPORT = Component.translatable("emotecraft.support").withStyle(ChatFormatting.GRAY);
+    private static final int HEADER_GAP = 5;
 
     private static final Component RESET_CONFIG_TITLE = Component.translatable("emotecraft.resetConfig.title");
     private static final Component RESET_CONFIG_MSG = Component.translatable("emotecraft.resetConfig.message");
@@ -45,6 +51,8 @@ public class ConfigScreen extends OptionsSubScreen {
 
     protected final Serializer<?> serializer;
     protected final String namespace;
+    private @Nullable MultiLineTextWidget supportText;
+    private int supportLinksWidth;
 
     public ConfigScreen(Screen parent) {
         this(parent, Serializer.INSTANCE, CommonData.MOD_ID, TITLE);
@@ -54,6 +62,42 @@ public class ConfigScreen extends OptionsSubScreen {
         super(parent, Minecraft.getInstance().options, title);
         this.serializer = serializer;
         this.namespace = namespace;
+    }
+
+    @Override
+    protected void addTitle() {
+        if (!CommonData.MOD_ID.equals(this.namespace)) {
+            super.addTitle();
+            return;
+        }
+
+        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(HEADER_GAP));
+        header.defaultCellSetting().alignHorizontallyCenter();
+        header.addChild(new StringWidget(this.title, this.font));
+
+        LinearLayout row = header.addChild(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
+        row.defaultCellSetting().alignVerticallyMiddle();
+        this.supportText = row.addChild(new MultiLineTextWidget(SUPPORT, this.font).setCentered(true));
+        PlainTextButton kofi = row.addChild(supportLink("Ko-fi", "https://ko-fi.com/dima_dencep"));
+        PlainTextButton boosty = row.addChild(supportLink("Boosty", "https://boosty.to/dima_dencep"));
+        this.supportLinksWidth = kofi.getWidth() + boosty.getWidth() + 2 * Button.DEFAULT_SPACING;
+    }
+
+    private PlainTextButton supportLink(String name, String url) {
+        Component label = Component.literal(name).withStyle(ChatFormatting.AQUA);
+        PlainTextButton link = new PlainTextButton(0, 0, this.font.width(label), this.font.lineHeight,
+                label, ConfirmLinkScreen.confirmLink(this, URI.create(url)), this.font);
+        link.setTabOrderGroup(1);
+        return link;
+    }
+
+    @Override
+    protected void repositionElements() {
+        if (this.supportText != null) {
+            this.supportText.setMaxWidth(Math.max(1, this.width - 2 * Button.DEFAULT_SPACING - this.supportLinksWidth));
+            this.layout.setHeaderHeight(this.font.lineHeight + this.supportText.getHeight() + 3 * HEADER_GAP);
+        }
+        super.repositionElements();
     }
 
     @Override

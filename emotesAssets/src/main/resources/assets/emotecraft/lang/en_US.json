@@ -34,6 +34,7 @@
   "emotecraft.otherconfig.onlineDebug": "Online Emotes debug messages",
   "emotecraft.otherconfig.onlineDebug.tooltip": "Show connection messages, and a button on the emote wheel to reconnect.",
   "emotecraft.otherconfig": "Other Options",
+  "emotecraft.support": "Enjoying the mod? Support development!",
   "emotecraft.otherconfig.debug": "Debug",
   "emotecraft.otherconfig.validate": "Validate Emotes",
   "emotecraft.otherconfig.validate.tooltip": "Mainly intended for PvP worlds.\n\nDisallows emotes that offset the player too much.",

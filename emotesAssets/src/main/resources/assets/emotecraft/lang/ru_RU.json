@@ -34,6 +34,7 @@
   "emotecraft.otherconfig.onlineDebug": "Отладочные сообщения Online Emotes",
   "emotecraft.otherconfig.onlineDebug.tooltip": "Показывать сообщения о подключении и кнопку переподключения на колесе эмоций.",
   "emotecraft.otherconfig": "Другие настройки",
+  "emotecraft.support": "Нравится мод? Поддержите разработку!",
   "emotecraft.otherconfig.debug": "Режим разработчика",
   "emotecraft.otherconfig.validate": "Проверка эмоции на смещение",
   "emotecraft.otherconfig.validate.tooltip": "Только для PvP-миров, где игрок может захотеть читерить. Это создает ограничение, которое делает невозможным воспроизведение некоторых эмоций",
