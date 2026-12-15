@@ -84,6 +84,7 @@ graft {
     }
     val pre263 = shared("pre263") {
         dependsOn(pre264)
+        accessWideners.from(file("src/pre263/resources/emotes-pre263.classtweaker"))
     }
     val mc262Plus = shared("mc262Plus")
     val mc262To263 = shared("mc262To263")
@@ -123,6 +124,9 @@ graft {
 
     version(libs.versions.minecraft263.get()) {
         dependsOn(pre264, mc263Plus, mc262To263)
+        common {
+            accessWideners.from(file("src/26.3/common/resources/emotes-26_3.classtweaker"))
+        }
         expand(
             "fabric_minecraft_version" to libs.versions.minecraft263.get(),
             "playeranimlib_min" to "1.3.0",

@@ -1,15 +1,28 @@
 package io.github.kosmx.emotes.arch;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.serialization.Codec;
+import io.github.kosmx.emotes.arch.gui.blur.ModalBlur;
+import io.github.kosmx.emotes.arch.gui.blur.ModalBlur261;
 import io.github.kosmx.emotes.arch.screen.utils.UnsafeClientLevel261;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.MappableRingBuffer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 
 public final class Mc26_1VersionCompat implements Pre263VersionCompat {
@@ -66,6 +79,52 @@ public final class Mc26_1VersionCompat implements Pre263VersionCompat {
             Consumer<T> onValueUpdate
     ) {
         return new OptionInstance<>(caption, tooltip, toString, values, codec, initialValue, onValueUpdate);
+    }
+
+    @Override
+    public void registerFabricRenderPipelines() {
+        RenderPipelines.register(ModalBlur261.PIPELINE);
+    }
+
+    @Override
+    public int getMenuBackgroundBlurriness(GameRenderer gameRenderer) {
+        return gameRenderer.getGameRenderState().optionsRenderState.menuBackgroundBlurriness;
+    }
+
+    @Override
+    public RenderTarget getMainRenderTarget(GameRenderer gameRenderer) {
+        return gameRenderer.getMinecraft().getMainRenderTarget();
+    }
+
+    @Override
+    public RenderTarget createModalBlurTarget(String label, int width, int height) {
+        return new TextureTarget(label, width, height, false);
+    }
+
+    @Override
+    public void writeBlurSamplerInfo(MappableRingBuffer info, int width, int height) {
+        try (GpuBuffer.MappedView view = RenderSystem.getDevice().createCommandEncoder().mapBuffer(info.currentBuffer(), false, true)) {
+            Std140Builder.intoBuffer(view.data()).putVec2(width, height).putVec2(width, height);
+        }
+    }
+
+    @Override
+    public void writeBlurConfig(MappableRingBuffer config, float dirX, float dirY, float radius) {
+        try (GpuBuffer.MappedView view = RenderSystem.getDevice().createCommandEncoder().mapBuffer(config.currentBuffer(), false, true)) {
+            Std140Builder.intoBuffer(view.data()).putVec2(dirX, dirY).putFloat(radius);
+        }
+    }
+
+    @Override
+    public void executeModalBlurPass(RenderTarget input, RenderTarget output, MappableRingBuffer info, MappableRingBuffer config) {
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(ModalBlur.LABEL_SUPPLIER, output.getColorTextureView(), OptionalInt.empty())) {
+            pass.setPipeline(ModalBlur261.PIPELINE);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("SamplerInfo", info.currentBuffer());
+            pass.setUniform("BlurConfig", config.currentBuffer());
+            pass.bindTexture("InSampler", input.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            pass.draw(0, 3);
+        }
     }
 
     @Override

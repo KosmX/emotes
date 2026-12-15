@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.fabric;
 
 import io.github.kosmx.emotes.arch.ClientCommands;
 import io.github.kosmx.emotes.arch.EmotecraftClientMod;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.online.OnlineEmotes;
 import io.github.kosmx.emotes.arch.online.OnlineNetworkInstance;
 import io.github.kosmx.emotes.fabric.network.ClientNetworkInstance;
@@ -19,6 +20,7 @@ public class EmotecraftClientFabricMod extends EmotecraftClientMod implements Cl
     public void onInitializeClient() {
         KeyMappingHelper.registerKeyMapping(OPEN_MENU_KEY);
         KeyMappingHelper.registerKeyMapping(STOP_EMOTE_KEY);
+        McVersionCompat.INSTANCE.registerFabricRenderPipelines();
 
         super.onInitializeClient();
         ClientNetworkInstance.init(); //init network

@@ -14,7 +14,9 @@
     "KeyEventMixin",
     "LivingEntityRendererMixin",
     "PlayerMixin",
-    "SoundEngineMixin"
+    "SoundEngineMixin",
+    "blur.GuiRenderStateMixin",
+    "chat.ChatListenerMixin"
   ],
   "server": [],
   "injectors": {

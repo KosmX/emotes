@@ -3,6 +3,8 @@ package io.github.kosmx.emotes.arch.screen.components;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.McVersionCompat;
+import io.github.kosmx.emotes.arch.gui.dropdown.DropdownLayer;
+import io.github.kosmx.emotes.arch.gui.dropdown.MoreButton;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.gui.widgets.search.ISearchEngine;
 import io.github.kosmx.emotes.arch.library.modals.AcceptPrivacyScreen;
@@ -16,13 +18,15 @@ import io.github.kosmx.emotes.server.config.Serializer;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
 import io.github.kosmx.emotes.server.serializer.EmoteWriter;
 import io.github.kosmx.emotes.server.services.InstanceService;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -41,8 +45,11 @@ import java.util.stream.Stream;
  * Use to create your list of emotes. (dima_dencep uses it)
  */
 public abstract class EmoteSubScreen extends PreviewScreen {
+    protected static final Component ACTIONS_GUIDE = Component.translatable("emotecraft.guide.list", MoreButton.DOTS);
+
     protected final boolean reloadOnOpen;
     protected final ISearchEngine searchEngine;
+    protected final DropdownLayer dropdowns = new DropdownLayer();
 
     @Nullable
     public EmoteListener watcher;
@@ -65,6 +72,7 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     protected void init() {
         super.init();
         this.renderables.add(this.searchEngine);
+        this.renderables.add(this.dropdowns);
     }
 
     @Override
@@ -92,12 +100,23 @@ public abstract class EmoteSubScreen extends PreviewScreen {
 
     protected EmoteListWidget newEmoteListWidget() {
         return new EmoteListWidget(
-                this.minecraft, width, this.layout.getContentHeight(), this.layout.getHeaderHeight(), 36
+                this.minecraft, width, this.layout.getContentHeight(), this.layout.getHeaderHeight(), 36, this.dropdowns
         ) {
             @Override
             public void setSelected(@Nullable EmoteListWidget.ListEntry entry) {
                 super.setSelected(entry);
-                onPressed(entry);
+                onPressed(entry, true);
+            }
+
+            @Override
+            protected boolean playsOnPress() {
+                return EmoteSubScreen.this.playsOnPress();
+            }
+
+            @Override
+            protected void pressWithoutSound(EmoteLikeEntry entry) {
+                super.setSelected(entry);
+                onPressed(entry, false);
             }
 
             @Override
@@ -150,7 +169,9 @@ public abstract class EmoteSubScreen extends PreviewScreen {
         ).width(200).build());
     }
 
-    protected abstract void onPressed(@Nullable EmoteListWidget.ListEntry selected);
+    protected abstract void onPressed(@Nullable EmoteListWidget.ListEntry selected, boolean withSound);
+
+    protected abstract boolean playsOnPress();
 
     @Override
     protected void repositionElements() {
@@ -235,8 +256,23 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     }
 
     @Override
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
+        return this.dropdowns.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean keyPressed(@NonNull KeyEvent event) {
+        return this.dropdowns.keyPressed(event) || super.keyPressed(event);
+    }
+
+    @Override
+    protected void updateNarratedWidget(@NonNull NarrationElementOutput output) {
+        if (!this.dropdowns.updateNarration(output)) super.updateNarratedWidget(output);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (this.searchEngine.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+        if (this.dropdowns.mouseScrolled(mouseX, mouseY, scrollX, scrollY) || this.searchEngine.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -262,11 +298,5 @@ public abstract class EmoteSubScreen extends PreviewScreen {
                 CommonData.LOGGER.warn("Failed to walk!", th);
             }
         }
-    }
-
-    @Override
-    protected void extractBlurredBackground(@NonNull GuiGraphicsExtractor graphics) {
-        if (BaseModalScreen.isShowing(this.minecraft)) return;
-        super.extractBlurredBackground(graphics);
     }
 }

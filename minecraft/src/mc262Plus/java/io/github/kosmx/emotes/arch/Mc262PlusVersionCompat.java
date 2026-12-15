@@ -1,10 +1,12 @@
 package io.github.kosmx.emotes.arch;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.serialization.Codec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,5 +61,15 @@ public interface Mc262PlusVersionCompat extends McVersionCompat {
             Consumer<T> onValueUpdate
     ) {
         return new OptionInstance<>(caption, tooltip, toString, values, codec, initialValue, onValueUpdate::accept);
+    }
+
+    @Override
+    default int getMenuBackgroundBlurriness(GameRenderer gameRenderer) {
+        return gameRenderer.gameRenderState().optionsRenderState.menuBackgroundBlurriness;
+    }
+
+    @Override
+    default RenderTarget getMainRenderTarget(GameRenderer gameRenderer) {
+        return gameRenderer.mainRenderTarget();
     }
 }

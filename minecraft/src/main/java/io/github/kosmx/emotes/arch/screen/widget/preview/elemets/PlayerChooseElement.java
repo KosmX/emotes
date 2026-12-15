@@ -60,16 +60,18 @@ public abstract class PlayerChooseElement extends PlayerPreview implements IChoo
     // 26.1-26.3
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        extractChooseElement(graphics);
+        extractChooseElement(graphics, mouseX, mouseY);
     }
 
     // 26.4+
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-        extractChooseElement(graphics);
+        extractChooseElement(graphics, 0, 0);
     }
 
-    private void extractChooseElement(GuiGraphicsExtractor graphics) {
+    private void extractChooseElement(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        McVersionCompat compat = McVersionCompat.INSTANCE;
+        this.isHovered &= !this.parent.dropdowns.isMouseOver(compat.getMouseX(graphics, mouseX), compat.getMouseY(graphics, mouseY)); // The shown menu covers it there
         boolean doHoverPart = this.parent.controller.doHoverPart(this);
 
         float progress = this.parent instanceof PreviewFastChooseWidget widget ? widget.getAnimTime() : 0.0F;
