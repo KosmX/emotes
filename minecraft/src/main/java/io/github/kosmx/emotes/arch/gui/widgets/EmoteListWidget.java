@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.animation.HoverFill;
 import io.github.kosmx.emotes.arch.gui.dropdown.AppDropdownMenu;
 import io.github.kosmx.emotes.arch.gui.dropdown.DropdownLayer;
@@ -19,17 +20,22 @@ import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.mc.McUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import io.github.kosmx.emotes.arch.McVersionCompat;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.util.Util;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -53,7 +59,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     private final LibraryFolderEntry libraryEntry = new LibraryFolderEntry(this);
     private final FolderEntry mainFolder = new FolderEntry(Component.translatable("emotecraft.folder.main"));
     private final List<Runnable> loadMore = new ArrayList<>();
-    private FolderEntry lastClickedFolder;
+    private @Nullable FolderTransition transition;
     private ListEntry footer;
     private boolean compactMode;
     private long lastScrollTime;
@@ -61,19 +67,14 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     private int extractMouseY;
     private float extractPartialTick;
 
-    private final PageButton backButton = new PageButton(Button.DEFAULT_HEIGHT, Button.DEFAULT_HEIGHT, RecipeBookPage.PAGE_BACKWARD_SPRITES, true, button -> {
-        setLastFolder(null);
-        if (this.lastClickedFolder == null) {
-            setScrollAmount(0);
-        } else {
-            centerScrollOn(this.lastClickedFolder);
-        }
-    });
+    private final PageButton backButton = new PageButton(Button.DEFAULT_HEIGHT, Button.DEFAULT_HEIGHT,
+            RecipeBookPage.PAGE_BACKWARD_SPRITES, CommonComponents.GUI_BACK, _ -> navigate(null));
 
     public EmoteListWidget(Minecraft minecraft, int width, int height, int y, int itemHeight, DropdownLayer dropdowns) {
         super(minecraft, width, height, y, itemHeight);
         this.dropdowns = dropdowns;
         this.centerListVertically = false;
+        this.backButton.setTooltip(Tooltip.create(this.backButton.getMessage()));
         this.backButton.active = false;
     }
 
@@ -84,10 +85,20 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
 
     protected abstract boolean playsOnPress();
 
-    protected abstract void pressWithoutSound(EmoteLikeEntry entry);
+    protected abstract void pressEmote(EmoteLikeEntry entry, boolean withSound);
 
     public int getScrollbarRight() {
         return scrollBarX() + scrollbarWidth();
+    }
+
+    @Nullable ScreenRectangle scrollerBounds() {
+        return scrollable() ? new ScreenRectangle(scrollBarX(), scrollBarY(), scrollbarWidth(), scrollerHeight()) : null;
+    }
+
+    public boolean extractTransitionScrollbar(GuiGraphicsExtractor graphics, ScrollbarSettings settings) {
+        if (this.transition == null) return false;
+        this.transition.extractScrollbar(graphics, settings);
+        return true;
     }
 
     @Override
@@ -111,19 +122,34 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     @Override
     protected void extractSelection(@NonNull GuiGraphicsExtractor graphics, @NonNull ListEntry entry, int outlineColor) {
         if (this.compactMode && scrollable()) {
-            int j = entry.getX();
-            int k = entry.getY();
-            int l = j + entry.getWidth() - 8;
-            int m = k + entry.getHeight();
-            graphics.fill(j, k, l, m, outlineColor);
-            graphics.fill(j + 1, k + 1, l - 1, m - 1, -16777216);
+            int left = entry.getX();
+            int top = entry.getY();
+            int right = left + entry.getWidth() - 8;
+            int bottom = top + entry.getHeight();
+            graphics.fill(left, top, right, bottom, outlineColor);
+            graphics.fill(left + 1, top + 1, right - 1, bottom - 1, CommonColors.BLACK);
         } else {
             super.extractSelection(graphics, entry, outlineColor);
         }
     }
 
     @Override
+    protected void extractListBackground(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractListBackground(graphics);
+        // Sample once before vanilla visits the rows, including the path, so the icon uses the same frame.
+        if (this.transition != null && this.transition.advance()) this.transition = null;
+    }
+
+    @Override
     protected void extractListSeparators(@NonNull GuiGraphicsExtractor graphics) {
+        if (this.transition != null) {
+            enableScissor(graphics);
+            try {
+                this.transition.extract(graphics);
+            } finally {
+                graphics.disableScissor();
+            }
+        }
         super.extractListSeparators(graphics);
         // Load the next chunk once scrolled near the end (or immediately while the content doesn't fill the viewport).
         if (!this.loadMore.isEmpty() && scrollAmount() >= maxScrollAmount() * 0.8) {
@@ -137,7 +163,10 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     public void setScrollAmount(double scrollAmount) {
         double previous = scrollAmount();
         super.setScrollAmount(scrollAmount);
-        if (scrollAmount() != previous) this.lastScrollTime = Util.getMillis();
+        if (scrollAmount() != previous) {
+            this.lastScrollTime = Util.getMillis();
+            this.transition = null;
+        }
     }
 
     /** @return whether the list scrolled in the last {@link #SCROLL_STOP_DELAY} ms, so its rows may still be sliding under the cursor. */
@@ -146,6 +175,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     }
 
     public void setEmotes(Iterable<EmoteHolder> list, boolean showInvalid) {
+        this.transition = null;
         boolean showLibrary = PlatformTools.getConfig().cloudLibraryStatus.get().showEntry;
         for (ListEntry entry : this.mainFolder.entries.values()) {
             if (entry != this.libraryEntry || !showLibrary) entry.onRemoved(); // The library entry put back keeps its stream and rows
@@ -168,16 +198,18 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
         }
         filter(null, "");
 
+        FolderEntry parent = this.mainFolder;
         for (Component folderName : LAST_OPENED_PATH) {
-            ListEntry child = Objects.requireNonNullElse(this.lastClickedFolder, this.mainFolder).entries.get(folderName);
+            ListEntry child = parent.entries.get(folderName);
             if (child instanceof FolderEntry folder) {
-                this.lastClickedFolder = folder;
+                parent = folder;
                 setLastFolder(folder);
             } else break;
         }
     }
 
     public void filter(@Nullable ISearchEngine engine, String search) {
+        if (engine != null) this.transition = null;
         this.loadMore.clear();
         this.footer = null;
         clearEntries();
@@ -220,6 +252,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
      * is closed. Library folders use this to close their live connection.
      */
     public void releaseEntries() {
+        this.transition = null;
         this.mainFolder.entries.values().forEach(ListEntry::onRemoved);
     }
 
@@ -260,25 +293,88 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
 
     @Override
     public void updateSize(int width, @NonNull HeaderAndFooterLayout layout) {
+        this.transition = null;
         setSize(this.compactMode ? width / 3 : width, layout.getContentHeight()); // Only the size, the layout places us afterwards
     }
 
     @Override
     public @Nullable ListEntry getHovered() {
-        return super.getHovered();
+        return this.transition == null ? super.getHovered() : null;
     }
 
     @Override
-    public void setSelected(@Nullable EmoteListWidget.ListEntry selected) {
+    public void setSelected(@Nullable ListEntry selected) {
+        // Vanilla also selects a row when Tab or an arrow key moves focus to it.
+        boolean keyboard = this.minecraft.getLastInputType().isKeyboard();
+        if (selected != null && (keyboard || !(selected instanceof FolderEntry))) this.transition = null;
         super.setSelected(selected);
-        if (selected instanceof FolderEntry folder) {
-            this.lastClickedFolder = folder;
+        if (!keyboard) activate(selected);
+    }
+
+    @Override
+    public boolean keyPressed(@NonNull KeyEvent event) {
+        return (event.isSelection() && activate(getSelected())) || super.keyPressed(event);
+    }
+
+    private boolean activate(@Nullable ListEntry entry) {
+        if (entry instanceof FolderEntry folder) {
+            navigate(folder);
+        } else if (entry instanceof EmoteLikeEntry emote && playsOnPress()) {
+            pressEmote(emote, true);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    private void pressWithoutSound(EmoteLikeEntry entry) {
+        super.setSelected(entry);
+        pressEmote(entry, false);
+    }
+
+    /** A single user action may open several folders, e.g. a bundle found through search. */
+    protected void navigate(@Nullable FolderEntry folder) {
+        FolderTransition active = this.transition;
+        FolderTransition.Page from = new FolderTransition.Page(this);
+        if (folder == null) {
+            if (!setLastFolder(null)) return;
+        } else {
             folder.select();
+            FolderEntry opened = openFolder();
+            if (from.header().folder == opened || !folder.equals(opened)) return;
+        }
+        if (active != null && active.canReverse(header(), folder == null)) {
+            this.transition = active.reverse(from);
+        } else {
+            if (folder == null) centerScrollOn(from.header().folder);
+            else setScrollAmount(0);
+            this.transition = new FolderTransition(this, from, folder, active);
         }
     }
 
-    public boolean setLastFolder(FolderEntry folder) {
+    HeaderEntry header() {
+        return (HeaderEntry) children().getFirst();
+    }
+
+    boolean isVisibleRow(ListEntry row) {
+        return row.getY() + row.getHeight() >= getY() && row.getY() <= getBottom();
+    }
+
+    static void extractIcon(GuiGraphicsExtractor graphics, ShareScreen.Icon icon, float alpha) {
+        ScreenRectangle bounds = icon.bounds();
+        extractIcon(graphics, icon, bounds.left(), bounds.top(), bounds.width(), alpha);
+    }
+
+    private static void extractIcon(GuiGraphicsExtractor graphics, ShareScreen.Icon icon, int x, int y, int width, float alpha) {
+        if (icon.texture() == null) return;
+        int size = icon.textureSize();
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, icon.texture(), x, y, 0.0F, 0.0F,
+                width, width, size, size, size, size, ARGB.white(alpha));
+    }
+
+    public boolean setLastFolder(@Nullable FolderEntry folder) {
         if (this.mainFolder.setLastFolder(folder)) {
+            this.transition = null;
             this.backButton.active = this.mainFolder.next != null;
             EmoteListWidget.LAST_OPENED_PATH.clear();
             updateLastOpenedPath(this.mainFolder.next);
@@ -320,49 +416,66 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
             extractMouseX = mouseX;
             extractMouseY = mouseY;
             extractPartialTick = a;
-            extractEntryContentSafe(graphics, hovered);
+            if (transition == null) extractEntryContentSafe(graphics, hovered, 1.0F);
+            else transition.extractIncoming(graphics, this);
         }
 
         // 26.4+
         public final void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            extractMouseX = 0;
-            extractMouseY = 0;
-            extractPartialTick = 0.0F;
-            extractEntryContentSafe(graphics, hovered);
+            extractContent(graphics, 0, 0, hovered, 0.0F);
         }
 
-        private void extractEntryContentSafe(GuiGraphicsExtractor graphics, boolean hovered) {
+        final void extractEntryContentSafe(GuiGraphicsExtractor graphics, boolean hovered, float alpha) {
             try { // Concurrency issues
-                extractEntryContent(graphics, hovered);
+                extractEntryContent(graphics, hovered, alpha);
             } catch (Throwable ignored) {}
         }
 
-        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            int maxX = getContentRight() - (compactMode && scrollable() ? 7 : 0);
-            graphics.enableScissor(getX() - 1, getY() - 1, maxX, getY() + getHeight() + 1);
-            if (hovered) {
-                graphics.requestCursor(isFocused() ? CursorType.DEFAULT : CursorTypes.POINTING_HAND);
-                graphics.fill(getContentX() - 1, getContentY() - 1, maxX, getContentBottom() + 1, HoverFill.ROW);
-            }
-            int lineHeight = minecraft.font.lineHeight;
-            int top = getContentY() + contentShift(); // Vertically center the whole text block within the row.
-
-            int maxBadgesWidth = Math.max(maxX - minecraft.font.width(this.name), maxX / 3) - (getContentX() + START_OFFSET);
-            int badgeWidth = BageUtils.extractBadges(graphics, minecraft.font, badges(), maxX, top, maxBadgesWidth, true);
-            graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(this.name, getContentX() + START_OFFSET, getContentX() + START_OFFSET, maxX - badgeWidth, top, top + lineHeight);
-            graphics.text(minecraft.font, this.description, getContentX() + START_OFFSET, top + DESCRIPTION_Y, -8355712);
-            extractAdditionalContent(graphics, hovered);
-            extractMore(graphics, maxX);
-            graphics.disableScissor();
+        protected ActiveTextCollector textRenderer(GuiGraphicsExtractor graphics, float alpha) {
+            ActiveTextCollector text = graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE);
+            text.defaultParameters(text.defaultParameters().withOpacity(alpha));
+            return text;
         }
 
-        protected abstract void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered);
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered, float alpha) {
+            int maxX = getContentRight() - (compactMode && scrollable() ? 7 : 0);
+            graphics.enableScissor(getX() - 1, getY() - 1, maxX, getY() + getHeight() + 1);
+            try {
+                if (hovered) {
+                    if (transition == null) graphics.requestCursor(isFocused() ? CursorType.DEFAULT : CursorTypes.POINTING_HAND);
+                    graphics.fill(getContentX() - 1, getContentY() - 1, maxX, getContentBottom() + 1, ARGB.multiplyAlpha(HoverFill.ROW, alpha));
+                }
+                int lineHeight = minecraft.font.lineHeight;
+                int textX = getContentX() + START_OFFSET;
+                int top = getContentY() + contentShift(); // Vertically center the whole text block within the row.
 
-        private void extractMore(GuiGraphicsExtractor graphics, int right) {
+                int maxBadgesWidth = Math.max(maxX - minecraft.font.width(this.name), maxX / 3) - textX;
+                int badgeWidth = BageUtils.extractBadges(graphics, minecraft.font, badges(), maxX, top, maxBadgesWidth, true, ARGB.white(alpha));
+                textRenderer(graphics, alpha).acceptScrolling(this.name, textX, textX, maxX - badgeWidth, top, top + lineHeight);
+                int gray = ARGB.multiplyAlpha(hovered ? CommonColors.LIGHT_GRAY : CommonColors.GRAY, alpha);
+                graphics.text(minecraft.font, this.description, textX, top + DESCRIPTION_Y, gray);
+                if (hasSubtext()) graphics.text(minecraft.font, this.authorLine, textX, top + subtextY(), gray);
+                if (transition == null || !transition.isFlying(this)) {
+                    ShareScreen.Icon icon = icon();
+                    if (icon != null) extractIcon(graphics, icon, alpha);
+                }
+                extractMore(graphics, maxX, alpha);
+            } finally {
+                graphics.disableScissor();
+            }
+        }
+
+        protected @Nullable ShareScreen.Icon icon() {
+            return null;
+        }
+
+        private void extractMore(GuiGraphicsExtractor graphics, int right, float alpha) {
             if (!hasActions()) return;
             MoreButton more = this.more.get();
             more.setPosition(right - MoreButton.SIZE, getContentYMiddle() - MoreButton.SIZE / 2);
-            McVersionCompat.INSTANCE.extractRenderable(more, graphics, extractMouseX, extractMouseY, extractPartialTick);
+            more.setAlpha(alpha);
+            if (transition != null) McVersionCompat.INSTANCE.extractRenderableWithoutMouse(more, graphics, extractPartialTick);
+            else McVersionCompat.INSTANCE.extractRenderable(more, graphics, extractMouseX, extractMouseY, extractPartialTick);
         }
 
         protected @Nullable Path localPath() {
@@ -383,8 +496,13 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
 
         @Override
         public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-            if (hasActions() && this.more.get().mouseClicked(event, doubleClick)) return false; // Clicked, but neither focused nor selected
-            return super.mouseClicked(event, doubleClick);
+            MouseButtonEvent click = transition == null ? event : transition.incomingClick(event);
+            if (click == null) return false;
+            if (hasActions() && this.more.get().mouseClicked(click, doubleClick)) {
+                transition = null;
+                return false; // Clicked, but neither focused nor selected
+            }
+            return super.mouseClicked(click, doubleClick);
         }
 
         @Override
@@ -403,7 +521,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
         /** Called when this entry is removed from the list (its parent folder is cleared or rebuilt). */
         protected void onRemoved() {}
 
-        /** @return {@code true} when {@link #extractAdditionalContent} draws a line below the name (e.g. the author). */
+        /** @return whether the author line is shown below the name */
         protected boolean hasSubtext() {
             return this.hasSubtext;
         }
@@ -427,15 +545,9 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
             return Math.max(0, (getContentBottom() - getContentY() - blockBottom) / 2);
         }
 
-        /** Y-offset within the text block at which {@link #extractAdditionalContent} draws its sub-line. */
+        /** Y-offset of the author line within the text block. */
         protected int subtextY() {
             return this.descriptionBlank ? DESCRIPTION_Y : SUBTEXT_Y;
-        }
-
-        protected void extractAuthor(GuiGraphicsExtractor graphics) {
-            if (!hasSubtext()) return;
-
-            graphics.text(minecraft.font, this.authorLine, getContentX() + START_OFFSET, getContentY() + contentShift() + subtextY(), -8355712);
         }
 
         public boolean matches(String string) {
@@ -469,27 +581,35 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
     }
 
     public final class HeaderEntry extends ListEntry {
+        static final int ICON_SIZE = 12;
+        private static final int ICON_GAP = 2;
+        final FolderEntry folder = openFolder();
+
         public HeaderEntry() {
-            super(CommonComponents.EMPTY, CommonComponents.EMPTY, Collections.emptyList());
+            super(appendScreenPath(mainFolder, Component.empty()), CommonComponents.EMPTY, List.of());
+        }
+
+        private int textLeft() {
+            return getContentX() + (this.folder == mainFolder ? 0 : ICON_SIZE + ICON_GAP);
+        }
+
+        int iconX() {
+            int left = compactMode ? textLeft() : Math.max(textLeft(), getContentXMiddle() - minecraft.font.width(this.name) / 2);
+            return left - ICON_GAP - ICON_SIZE;
+        }
+
+        int iconY() {
+            return getContentYMiddle() + 1 - ICON_SIZE / 2;
         }
 
         @Override
-        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            Component path = appendScreenPath(mainFolder, Component.empty());
-            if (compactMode) {
-                graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrolling(path,
-                        getContentX(), getContentX(), getContentRight(), getContentY(), getContentY() + minecraft.font.lineHeight
-                );
-            } else {
-                graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.NONE).acceptScrollingWithDefaultCenter(path,
-                        getContentX(), getContentRight(), getContentY(), getContentY() + minecraft.font.lineHeight
-                );
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered, float alpha) {
+            if (this.folder != mainFolder && (transition == null || !transition.isFlying(this))) {
+                extractIcon(graphics, this.folder.icon(true), iconX(), iconY(), ICON_SIZE, alpha);
             }
-        }
-
-        @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            // no-op
+            int left = textLeft();
+            textRenderer(graphics, alpha).acceptScrolling(this.name, compactMode ? left : getContentXMiddle(),
+                    left, getContentRight(), getContentY(), getContentY() + minecraft.font.lineHeight);
         }
 
         @Override
@@ -528,13 +648,9 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
             this.page = page;
         }
 
-        @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            extractAuthor(graphics);
-        }
-
         public abstract CompletableFuture<Animation> getEmote();
 
+        @Override
         protected abstract ShareScreen.Icon icon();
 
         @Override
@@ -611,8 +727,12 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
-            McVersionCompat.INSTANCE.blitGuiTextured(graphics, hovering ? FOLDER_OPEN : FOLDER, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+        protected ShareScreen.Icon icon() {
+            return icon(getHovered() == this);
+        }
+
+        protected ShareScreen.Icon icon(boolean open) {
+            return new ShareScreen.Icon(new ScreenRectangle(getX(), getContentY(), 32, 32), open ? FOLDER_OPEN : FOLDER, 32);
         }
 
         @Override
@@ -657,7 +777,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
             return this.next != null && this.entries.containsValue(this.next) ? this.next : null;
         }
 
-        public boolean setLastFolder(FolderEntry folder) {
+        public boolean setLastFolder(@Nullable FolderEntry folder) {
             if (this.next != null) {
                 if (folder == null && this.next.next == null) {
                     setSelectedFolder(null);
@@ -673,7 +793,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
             EmoteListWidget.this.setLastFolder(this);
         }
 
-        public boolean setSelectedFolder(FolderEntry folder) {
+        public boolean setSelectedFolder(@Nullable FolderEntry folder) {
             if (folder == null || this.entries.containsValue(folder)) {
                 this.next = folder;
                 if (folder != null) {
@@ -773,7 +893,7 @@ public abstract class EmoteListWidget extends ObjectSelectionList<EmoteListWidge
         if (folder.next != null) updateLastOpenedPath(folder.next);
     }
 
-    public PageButton createBackButton() {
+    public PageButton backButton() {
         return this.backButton;
     }
 }

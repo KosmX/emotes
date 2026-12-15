@@ -1,6 +1,5 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
-import com.zigythebird.playeranim.util.ClientUtil;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.EmotecraftClientMod;
@@ -251,9 +250,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
     }
 
     private boolean play(Animation emote) {
-        boolean played = EmoteHolder.playEmote(ClientUtil.getClientPlayer(), emote);
-        if (played) McVersionCompat.INSTANCE.setScreen(this.minecraft, null);
-        return played;
+        return PlaybackFadeScreen.play(this, emote);
     }
 
     private boolean openMenu(IChooseElement element, EmoteHolder emote) {

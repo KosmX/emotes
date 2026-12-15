@@ -18,12 +18,12 @@ import java.util.List;
 public class BageUtils {
     private static final int SPACE = 3;
 
-    public static int extractBadges(GuiGraphicsExtractor guiGraphics, Font font, List<Component> text, int x, int y, int width, boolean right) {
+    public static int extractBadges(GuiGraphicsExtractor guiGraphics, Font font, List<Component> text, int x, int y, int width, boolean right, int color) {
         int bageX = right ? SPACE : x;
         for (Component bage : text) {
             int tagWidth = font.width(bage) + 6;
             if (bageX + tagWidth + SPACE < width) {
-                BageUtils.extractBadge(guiGraphics, font, bage, right ? (x - tagWidth) - bageX : bageX, y, tagWidth, -1);
+                BageUtils.extractBadge(guiGraphics, font, bage, right ? (x - tagWidth) - bageX : bageX, y, tagWidth, color);
                 bageX += tagWidth + SPACE;
             }
         }

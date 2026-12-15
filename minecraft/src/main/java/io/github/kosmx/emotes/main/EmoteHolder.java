@@ -23,8 +23,6 @@ import io.github.kosmx.emotes.mc.McUtils;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
 import io.github.kosmx.emotes.server.services.InstanceService;
 import net.minecraft.client.Minecraft;
-import io.github.kosmx.emotes.arch.McVersionCompat;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.RegistryAccess;
@@ -341,16 +339,6 @@ public class EmoteHolder implements Supplier<UUID> {
         @Override
         protected ShareScreen.Icon icon() {
             return this.holder.icon(new ScreenRectangle(getContentX(), getContentY(), ICON_SIZE, ICON_SIZE));
-        }
-
-        @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            super.extractAdditionalContent(graphics, hovered);
-
-            Identifier texture = this.holder.getIconIdentifier();
-            if (texture != null) {
-                McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture, getContentX(), getContentY(), 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
-            }
         }
 
         @Override

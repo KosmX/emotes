@@ -36,8 +36,8 @@ public abstract class AbstractFastChooseWidget extends AbstractWidget implements
     private GuiEventListener focused;
     private boolean isDragging;
 
-    protected final PageButton forwardButton = new PageButton(RecipeBookPage.PAGE_FORWARD_SPRITES, false, this::onForwardButton);
-    protected final PageButton backButton = new PageButton(RecipeBookPage.PAGE_BACKWARD_SPRITES, false, this::onBackButton);
+    protected final PageButton forwardButton = new PageButton(RecipeBookPage.PAGE_FORWARD_SPRITES, this::onForwardButton);
+    protected final PageButton backButton = new PageButton(RecipeBookPage.PAGE_BACKWARD_SPRITES, this::onBackButton);
 
     private static int currentPage;
 

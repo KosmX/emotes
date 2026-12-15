@@ -12,6 +12,7 @@ import io.github.kosmx.emotes.arch.library.LibraryFolderEntry;
 import io.github.kosmx.emotes.arch.library.LibraryNotifications;
 import io.github.kosmx.emotes.arch.library.LibraryStatus;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
+import io.github.kosmx.emotes.arch.screen.ingame.PlaybackFadeScreen;
 import io.github.kosmx.emotes.arch.screen.utils.EmoteListener;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.server.config.Serializer;
@@ -37,7 +38,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -45,6 +45,7 @@ import java.util.stream.Stream;
  * Use to create your list of emotes. (dima_dencep uses it)
  */
 public abstract class EmoteSubScreen extends PreviewScreen {
+    private static final int SEARCH_GAP = Button.DEFAULT_SPACING / 2;
     protected static final Component ACTIONS_GUIDE = Component.translatable("emotecraft.guide.list", MoreButton.DOTS);
 
     protected final boolean reloadOnOpen;
@@ -86,16 +87,16 @@ public abstract class EmoteSubScreen extends PreviewScreen {
 
     @Override
     protected void addTitle() {
-        if (this.searchBox == null) {
-            this.searchBox = this.searchEngine.createEditBox(this.font, RecipeBookComponent.SEARCH_HINT,
-                    () -> Objects.requireNonNull(this.list).getEmotes()
-            );
+        if (this.list == null) {
+            this.list = newEmoteListWidget();
+            this.searchBox = this.searchEngine.createEditBox(this.font, RecipeBookComponent.SEARCH_HINT, this.list::getEmotes);
             this.searchBox.setHint(RecipeBookComponent.SEARCH_HINT);
-            this.searchBox.setResponder((string) -> Objects.requireNonNull(this.list).filter(
-                    string.isBlank() ? null : this.searchEngine, string
-            ));
+            this.searchBox.setResponder(_ -> this.list.refreshFilter());
+            addOptions();
         }
-        this.layout.addToHeader(this.searchBox);
+        LinearLayout navigation = this.layout.addToHeader(LinearLayout.horizontal().spacing(SEARCH_GAP));
+        navigation.addChild(this.list.backButton());
+        navigation.addChild(this.searchBox);
     }
 
     protected EmoteListWidget newEmoteListWidget() {
@@ -105,7 +106,7 @@ public abstract class EmoteSubScreen extends PreviewScreen {
             @Override
             public void setSelected(@Nullable EmoteListWidget.ListEntry entry) {
                 super.setSelected(entry);
-                onPressed(entry, true);
+                if (!playsOnPress()) onPressed(entry, true);
             }
 
             @Override
@@ -114,20 +115,19 @@ public abstract class EmoteSubScreen extends PreviewScreen {
             }
 
             @Override
-            protected void pressWithoutSound(EmoteLikeEntry entry) {
-                super.setSelected(entry);
-                onPressed(entry, false);
+            protected void pressEmote(EmoteLikeEntry entry, boolean withSound) {
+                onPressed(entry, withSound);
             }
 
             @Override
-            public boolean setLastFolder(FolderEntry folder) {
+            public boolean setLastFolder(@Nullable FolderEntry folder) {
                 if (folder instanceof LibraryFolderEntry libraryFolder && PlatformTools.getConfig().cloudLibraryStatus.get() != LibraryStatus.ENABLED) {
                     McVersionCompat.INSTANCE.setScreen(minecraft, new AcceptPrivacyScreen(EmoteSubScreen.this, () -> {
                         PlatformTools.getConfig().cloudLibraryStatus.set(LibraryStatus.ENABLED);
                         Serializer.INSTANCE.saveConfig();
                         LibraryNotifications.refresh(minecraft); // the library was just enabled
                         McVersionCompat.INSTANCE.setScreen(minecraft, EmoteSubScreen.this); // Re-show first, then navigate on the now-active screen.
-                        setLastFolder(libraryFolder);
+                        navigate(libraryFolder);
                     }));
                     return false;
                 }
@@ -150,10 +150,6 @@ public abstract class EmoteSubScreen extends PreviewScreen {
 
     @Override
     protected void addContents() {
-        if (this.list == null) {
-            this.list = newEmoteListWidget();
-            addOptions();
-        }
         this.layout.addToContents(this.list);
     }
 
@@ -161,12 +157,9 @@ public abstract class EmoteSubScreen extends PreviewScreen {
 
     @Override
     protected void addFooter() {
-        LinearLayout linearLayout = this.layout.addToFooter(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
-
-        if (this.list != null) linearLayout.addChild(this.list.createBackButton());
-        linearLayout.addChild(Button.builder(CommonComponents.GUI_DONE,
+        this.layout.addToFooter(Button.builder(CommonComponents.GUI_DONE,
                 _ -> onClose()
-        ).width(200).build());
+        ).width(Button.BIG_WIDTH).build());
     }
 
     protected abstract void onPressed(@Nullable EmoteListWidget.ListEntry selected, boolean withSound);
@@ -175,6 +168,10 @@ public abstract class EmoteSubScreen extends PreviewScreen {
 
     @Override
     protected void repositionElements() {
+        if (this.list != null && this.searchBox != null) {
+            int available = this.width - 2 * Button.DEFAULT_SPACING - this.list.backButton().getWidth() - SEARCH_GAP;
+            this.searchBox.setWidth(Math.clamp(available, Button.DEFAULT_HEIGHT, Button.BIG_WIDTH));
+        }
         if (this.list != null) this.list.updateSize(this.width, this.layout);
         this.layout.arrangeElements();
         if (this.list != null) this.list.refreshScrollAmount(); // The entries follow the position the layout just gave the list
@@ -226,6 +223,7 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     }
 
     private static @Nullable EmoteSubScreen shownBy(@Nullable Screen screen) {
+        if (screen instanceof PlaybackFadeScreen fade) screen = fade.menu();
         if (screen instanceof EmoteSubScreen emotes) return emotes;
         return BaseModalScreen.backgroundOf(screen) instanceof EmoteSubScreen emotes ? emotes : null;
     }

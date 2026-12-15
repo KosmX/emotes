@@ -58,14 +58,15 @@ public class EmoteMenu extends EmoteSubScreen implements FastChooseController {
     }
 
     @Override
+    protected EmoteListWidget newEmoteListWidget() {
+        EmoteListWidget list = super.newEmoteListWidget();
+        list.setCompactMode(true);
+        return list;
+    }
+
+    @Override
     protected void addContents() {
         LinearLayout linearLayout = this.layout.addToContents(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
-
-        if (this.list == null) {
-            this.list = newEmoteListWidget();
-            this.list.setCompactMode(true);
-            addOptions();
-        }
         linearLayout.addChild(this.list, LayoutSettings::alignVerticallyBottom);
 
         LinearLayout column = linearLayout.addChild(LinearLayout.vertical().spacing(Button.DEFAULT_SPACING));
@@ -107,8 +108,6 @@ public class EmoteMenu extends EmoteSubScreen implements FastChooseController {
     @Override
     protected void addFooter() {
         LinearLayout linearLayout = this.layout.addToFooter(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
-
-        if (this.list != null) linearLayout.addChild(this.list.createBackButton());
 
         linearLayout.addChild(Button.builder(EmoteMenu.OPEN_FOLDER, _ -> PlatformTools.openExternalEmotesDir())
                 .width(Button.SMALL_WIDTH)

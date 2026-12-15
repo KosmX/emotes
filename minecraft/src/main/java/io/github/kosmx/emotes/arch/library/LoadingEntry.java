@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LoadingDotsText;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
@@ -41,43 +42,39 @@ public class LoadingEntry extends EmoteListWidget.ListEntry {
     }
 
     @Override
-    protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
+    protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered, float alpha) {
         int centerX = getContentX() + getContentWidth() / 2;
         int centerY = getContentYMiddle();
 
         if (this.future != null && (!this.future.isDone() || this.future.isCompletedExceptionally())) {
-            extractFutureErrors(graphics, this.future, centerX, centerY, getContentWidth());
+            extractFutureErrors(graphics, this.future, centerX, centerY, getContentWidth(), alpha);
         } else if (this.message != null) {
             Font font = Minecraft.getInstance().font;
-            graphics.centeredText(font, this.message, centerX, centerY - font.lineHeight / 2, -1);
+            graphics.centeredText(font, this.message, centerX, centerY - font.lineHeight / 2, ARGB.white(alpha));
         } else {
-            super.extractEntryContent(graphics, hovered);
+            super.extractEntryContent(graphics, hovered, alpha);
         }
     }
 
     /** Renders {@code future}'s state (loading dots while pending, wrapped error text once failed) centered. */
-    protected static void extractFutureErrors(GuiGraphicsExtractor graphics, CompletableFuture<?> future, int centerX, int centerY, int maxWidth) {
+    protected static void extractFutureErrors(GuiGraphicsExtractor graphics, CompletableFuture<?> future, int centerX, int centerY, int maxWidth, float alpha) {
+        int color = ARGB.white(alpha);
         if (!future.isDone()) {
             Font font = Minecraft.getInstance().font;
-            graphics.centeredText(font, LOADING, centerX, centerY - font.lineHeight, -1);
-            graphics.centeredText(font, LoadingDotsText.get(Util.getMillis()), centerX, centerY, -1);
+            graphics.centeredText(font, LOADING, centerX, centerY - font.lineHeight, color);
+            graphics.centeredText(font, LoadingDotsText.get(Util.getMillis()), centerX, centerY, color);
         } else if (future.isCompletedExceptionally()) {
-            renderError(graphics, future.exceptionNow(), centerX, centerY, maxWidth);
+            renderError(graphics, future.exceptionNow(), centerX, centerY, maxWidth, color);
         }
     }
 
-    private static void renderError(GuiGraphicsExtractor graphics, Throwable throwable, int centerX, int centerY, int maxWidth) {
+    private static void renderError(GuiGraphicsExtractor graphics, Throwable throwable, int centerX, int centerY, int maxWidth, int color) {
         Font font = Minecraft.getInstance().font;
         List<FormattedCharSequence> lines = font.split(Component.literal(EmoteLibraryException.reason(throwable)), maxWidth);
         int startY = centerY - lines.size() * font.lineHeight / 2;
         for (int i = 0; i < lines.size(); i++) {
-            graphics.centeredText(font, lines.get(i), centerX, startY + i * font.lineHeight, -1);
+            graphics.centeredText(font, lines.get(i), centerX, startY + i * font.lineHeight, color);
         }
-    }
-
-    @Override
-    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
-        // no-op
     }
 
     @Override

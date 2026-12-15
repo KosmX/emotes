@@ -4,6 +4,7 @@ import com.mojang.blaze3d.buffers.Std140SizeCalculator;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
+import io.github.kosmx.emotes.arch.screen.ingame.PlaybackFadeScreen;
 import io.github.kosmx.emotes.mc.McUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -33,6 +34,13 @@ public final class ModalBlur implements AutoCloseable {
 
     public void blurUnder(GameRenderer gameRenderer) {
         int option = McVersionCompat.INSTANCE.getMenuBackgroundBlurriness(gameRenderer);
+        if (McVersionCompat.INSTANCE.getScreen(Minecraft.getInstance()) instanceof PlaybackFadeScreen fade) {
+            // The second boundary ends the fade. Subtitles and notifications need no additional blur.
+            this.overRadius = 0.0F;
+            float radius = option * fade.blurProgress();
+            if (radius > 0) blur(McVersionCompat.INSTANCE.getMainRenderTarget(gameRenderer), this.under, radius);
+            return;
+        }
         this.overRadius = option * progress();
         if (this.overRadius < option) {
             blur(McVersionCompat.INSTANCE.getMainRenderTarget(gameRenderer), this.under, radiusOf(variance(option) - variance(this.overRadius), option));
@@ -46,9 +54,10 @@ public final class ModalBlur implements AutoCloseable {
     }
 
     public void blurOver(GameRenderer gameRenderer) {
+        if (this.overRadius <= 0.0F) return;
         if (this.overRadius == McVersionCompat.INSTANCE.getMenuBackgroundBlurriness(gameRenderer)) {
             gameRenderer.processBlurEffect();
-        } else if (this.overRadius > 0.0F) {
+        } else {
             blur(McVersionCompat.INSTANCE.getMainRenderTarget(gameRenderer), this.over, this.overRadius);
         }
     }

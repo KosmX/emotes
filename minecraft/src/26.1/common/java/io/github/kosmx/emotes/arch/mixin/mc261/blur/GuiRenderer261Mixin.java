@@ -9,10 +9,14 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.kosmx.emotes.arch.gui.blur.ModalBlur;
 import io.github.kosmx.emotes.arch.gui.ducks.ModalBlurMixin;
+import io.github.kosmx.emotes.arch.screen.ingame.PlaybackFadeScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -70,8 +74,12 @@ public abstract class GuiRenderer261Mixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$IndexType;II)V", ordinal = 1)
     )
     private void emotecraft$blurUnderModalWindow(GuiRenderer renderer, Supplier<String> label, RenderTarget target, GpuBufferSlice fogBuffer, GpuBufferSlice transforms, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int start, int end, Operation<Void> original) {
+        float opacity = this.emotecraft$firstDrawIndexAfterModalBlur == Integer.MAX_VALUE ? 1.0F : PlaybackFadeScreen.menuOpacity();
+        GpuBufferSlice menuTransforms = opacity < 1.0F
+                ? RenderSystem.getDynamicUniforms().writeTransform(PlaybackFadeScreen.menuView(), new Vector4f(1, 1, 1, opacity), new Vector3f(), new Matrix4f())
+                : transforms;
         int modalStart = Math.min(this.emotecraft$firstDrawIndexAfterModalBlur, end);
-        original.call(renderer, label, target, fogBuffer, transforms, indexBuffer, indexType, start, modalStart);
+        original.call(renderer, label, target, fogBuffer, menuTransforms, indexBuffer, indexType, start, modalStart);
         if (modalStart < end) {
             RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(target.getDepthTexture(), 1.0);
             this.emotecraft$modalBlur.blurOver(Minecraft.getInstance().gameRenderer);

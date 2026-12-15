@@ -1,6 +1,5 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
-import com.zigythebird.playeranim.util.ClientUtil;
 import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.gui.widgets.GuideWidget;
@@ -26,6 +25,7 @@ public class FullMenuScreen extends EmoteSubScreen {
 
     @Nullable
     private GuideWidget guide;
+    private int playRequest;
 
     public FullMenuScreen(Screen parent) {
         super(TITLE, false, parent);
@@ -49,8 +49,6 @@ public class FullMenuScreen extends EmoteSubScreen {
     protected void addFooter() {
         LinearLayout linearLayout = this.layout.addToFooter(LinearLayout.horizontal().spacing(Button.DEFAULT_SPACING));
 
-        if (this.list != null) linearLayout.addChild(this.list.createBackButton());
-
         linearLayout.addChild(Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose())
                 .build()
         );
@@ -68,18 +66,25 @@ public class FullMenuScreen extends EmoteSubScreen {
     }
 
     @Override
-    protected void onPressed(EmoteListWidget.ListEntry selected, boolean withSound) {
+    protected void onPressed(@Nullable EmoteListWidget.ListEntry selected, boolean withSound) {
         if (selected instanceof EmoteListWidget.EmoteLikeEntry entry) {
+            int request = ++this.playRequest;
             entry.getEmote().whenCompleteAsync((animation, throwable) -> {
+                if (request != this.playRequest || this.list == null || !this.list.children().contains(entry)) return;
                 if (throwable != null) {
                     LibraryModals.show(throwable);
                     CommonData.LOGGER.error("Failed to load emote!", throwable);
                     return;
                 }
-                EmoteHolder.playEmote(ClientUtil.getClientPlayer(), withSound ? animation : EmoteHolder.withoutSound(animation));
+                PlaybackFadeScreen.play(this, withSound ? animation : EmoteHolder.withoutSound(animation));
             }, this.minecraft);
-            if (this.lastScreen instanceof FastMenuScreen fast) this.lastScreen = fast.parent;
         }
+    }
+
+    @Override
+    public void removed() {
+        this.playRequest++;
+        super.removed();
     }
 
     @Override
@@ -87,15 +92,13 @@ public class FullMenuScreen extends EmoteSubScreen {
         return true;
     }
 
+    boolean blursBackground() {
+        return !(this.minecraft.player instanceof IPlayerEntity entity && EmotePlayer.isRunningEmote(entity.emotecraft$getEmote()));
+    }
+
     @Override
     protected void extractBlurredBackground(@NonNull GuiGraphicsExtractor graphics) {
-        if (this.minecraft.player instanceof IPlayerEntity entity &&
-                EmotePlayer.isRunningEmote(entity.emotecraft$getEmote())
-        ) {
-            return;
-        }
-
-        super.extractBlurredBackground(graphics);
+        if (blursBackground()) super.extractBlurredBackground(graphics);
     }
 
     @Override

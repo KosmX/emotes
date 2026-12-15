@@ -9,7 +9,6 @@ import io.github.kosmx.emotes.arch.library.modals.ShareScreen;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.mc.McUtils;
-import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.mc.WebsiteLinks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -72,8 +71,8 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
     }
 
     @Override
-    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
-        McVersionCompat.INSTANCE.blitGuiTextured(graphics, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+    protected ShareScreen.Icon icon(boolean open) {
+        return new ShareScreen.Icon(new ScreenRectangle(getX(), getContentY(), 32, 32), EMOTECRAFT_LIBRARY_ICON, 32);
     }
 
     @Override
@@ -296,9 +295,10 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
             actions.addLinks(WebsiteLinks.WEBSITE.resolve("bundle/" + this.info.getId()), this::icon, localPath());
         }
 
-        private ShareScreen.Icon icon() {
+        @Override
+        protected ShareScreen.Icon icon(boolean open) {
             ShareScreen.Icon icon = icons.icon(this.info, getContentX(), getContentY());
-            return icon.texture() != null ? icon : new ShareScreen.Icon(new ScreenRectangle(getX(), getContentY(), 32, 32), FOLDER, 32);
+            return icon.texture() != null ? icon : super.icon(open);
         }
 
         /** Not equals: the author's avatar isn't shown, so its change keeps the row and the emotes loaded in it. */
@@ -346,14 +346,6 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
-            if (!icons.extract(graphics, this.info, getContentX(), getContentY())) {
-                super.extractAdditionalContent(graphics, hovering);
-            }
-            extractAuthor(graphics);
-        }
-
-        @Override
         public boolean equals(Object obj) {
             return obj instanceof LibraryBundleEntry entry && this.info.getId().equals(entry.info.getId());
         }
@@ -392,13 +384,13 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered, float alpha) {
             if (isLoadingOrFailed()) {
                 int centerX = getContentX() + getContentWidth() / 2;
                 int centerY = getContentYMiddle();
-                LoadingEntry.extractFutureErrors(graphics, this.emoteFuture, centerX, centerY, getContentWidth());
+                LoadingEntry.extractFutureErrors(graphics, this.emoteFuture, centerX, centerY, getContentWidth(), alpha);
             } else {
-                super.extractEntryContent(graphics, hovered);
+                super.extractEntryContent(graphics, hovered, alpha);
             }
         }
 
@@ -414,12 +406,6 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         @Override
         protected ShareScreen.Icon icon() {
             return icons.icon(this.info, getContentX(), getContentY());
-        }
-
-        @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            super.extractAdditionalContent(graphics, hovered);
-            icons.extract(graphics, this.info, getContentX(), getContentY());
         }
 
         @Override
