@@ -27,8 +27,13 @@ public class VanillaSearch implements ISearchEngine {
         return false;
     }
 
-    @Override
+    // 26.1-26.3
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        // no-op
+    }
+
+    // 26.4+
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         // no-op
     }
 

@@ -1,8 +1,10 @@
 package io.github.kosmx.emotes.arch.library.modals;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.mc.WebsiteLinks;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
@@ -10,16 +12,13 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.minecraft.util.ARGB;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
-import java.util.Optional;
 
 public abstract class BaseModalScreen extends Screen {
     protected final @Nullable Screen backgroundScreen;
@@ -44,11 +43,11 @@ public abstract class BaseModalScreen extends Screen {
     protected LayoutElement createTextWidget(final Component message) {
         MultiLineTextWidget body = new MultiLineTextWidget(message, this.font).setMaxWidth(240).setCentered(true);
         body.setComponentClickHandler(style -> {
-            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(URI uri)) {
-                ConfirmLinkScreen.confirmLinkNow(this, uri);
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl openUrl) {
+                ConfirmLinkScreen.confirmLinkNow(this, openUrl.uri());
             }
         });
-        body.active = message.visit((style, _) -> Optional.ofNullable(style.getClickEvent()), Style.EMPTY).isPresent(); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
+        body.active = McVersionCompat.INSTANCE.hasClickEvent(message); // MultiLineTextWidget starts inactive; only text with links needs it, or mouseClicked bails and they don't fire
         return body;
     }
 
@@ -108,29 +107,51 @@ public abstract class BaseModalScreen extends Screen {
         return this.window;
     }
 
-    @Override
+    // 26.1-26.3
     public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+        extractModalBackground(graphics, mouseX, mouseY, a);
+    }
+
+    // 26.4+
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        extractModalBackground(graphics, 0, 0, 0.0F);
+    }
+
+    private void extractModalBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         if (this.backgroundScreen != null) {
-            this.backgroundScreen.extractBackground(graphics, mouseX, mouseY, a);
-            graphics.nextStratum();
-            this.backgroundScreen.extractRenderState(graphics, -1, -1, a);
-            graphics.nextStratum();
+            McVersionCompat.INSTANCE.extractBackgroundScreen(graphics, this.backgroundScreen, mouseX, mouseY, a);
             this.extractBlurredBackground(graphics);
         } else {
-            super.extractBackground(graphics, mouseX, mouseY, a);
+            if (this.isInGameUi()) {
+                this.extractTransparentBackground(graphics);
+            } else {
+                if (this.minecraft.level == null) {
+                    McVersionCompat.INSTANCE.extractPanorama(this, graphics, a);
+                }
+                this.extractBlurredBackground(graphics);
+                this.extractMenuBackground(graphics);
+            }
+            McVersionCompat.INSTANCE.extractDeferredSubtitles(this.minecraft);
         }
     }
 
-    @Override
+    // 26.1-26.3
     public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         extractWindow(graphics, mouseX, mouseY, a);
+    }
+
+    // 26.4+
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        extractWindow(graphics, 0, 0, 0.0F);
     }
 
     protected void extractWindow(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         float opacity = opacity();
         if (opacity < 1.0F) fadeWidgets(opacity); // It allocates an iterator, which only a fading window needs
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FriendsOverlayScreen.BACKGROUND_SPRITE, this.window.left(), this.window.top(), this.window.width(), this.window.height(), opacity);
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+        McVersionCompat.INSTANCE.blitGuiTexturedSprite(graphics, McVersionCompat.INSTANCE.getModalBackgroundSprite(), this.window.left(), this.window.top(), this.window.width(), this.window.height(), ARGB.white(opacity));
+        for (Renderable renderable : this.renderables) {
+            McVersionCompat.INSTANCE.extractRenderable(renderable, graphics, mouseX, mouseY, a);
+        }
     }
 
     protected float opacity() {
@@ -155,7 +176,7 @@ public abstract class BaseModalScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.backgroundScreen);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.backgroundScreen);
     }
 
     @Override

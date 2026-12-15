@@ -32,7 +32,7 @@ import java.util.function.Consumer;
 public abstract class ClientNetwork extends BaseClientNetwork implements AdvancedService {
     public static ClientNetwork INSTANCE = ServiceUtils.loadService(ClientNetwork.class);
 
-    private boolean isConfiguredNormally;
+    private volatile boolean isConfiguredNormally;
 
     @Override
     public boolean isActive() {

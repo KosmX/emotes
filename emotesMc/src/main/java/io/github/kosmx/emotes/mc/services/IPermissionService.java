@@ -2,8 +2,10 @@ package io.github.kosmx.emotes.mc.services;
 
 import io.github.kosmx.emotes.mc.services.impl.VanillaPermissionService;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionLevel;
 import org.jetbrains.annotations.NotNull;
 import org.redlance.common.services.AdvancedService;
@@ -18,7 +20,7 @@ public interface IPermissionService extends AdvancedService {
 
     default Predicate<CommandSourceStack> require(@NotNull Identifier permission, PermissionLevel defaultValue) {
         Objects.requireNonNull(permission, "permission");
-        return player -> check(player, permission, defaultValue);
+        return Commands.hasPermission(new PermissionCheck.Require(new Permission.HasCommandLevel(defaultValue)));
     }
 
     default boolean check(@NotNull CommandSourceStack source, @NotNull Identifier permission, PermissionLevel defaultValue) {

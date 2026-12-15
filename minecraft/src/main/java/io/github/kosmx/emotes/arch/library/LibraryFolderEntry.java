@@ -9,11 +9,11 @@ import io.github.kosmx.emotes.arch.library.modals.ShareScreen;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.mc.McUtils;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.mc.WebsiteLinks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -72,8 +72,8 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
     }
 
     @Override
-    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
+    protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, EMOTECRAFT_LIBRARY_ICON, getX(), getContentY(), 0.0F, 0.0F, 32, 32, 32, 32);
     }
 
     @Override
@@ -105,6 +105,7 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         return switch (item) {
             case GameBundleInfo info -> shown instanceof LibraryBundleEntry bundle && bundle.displays(info) ? bundle : new LibraryBundleEntry(this.widget, info);
             case GameEmoteInfo info -> emote(info, shown);
+            default -> throw new IllegalStateException("Unexpected item: " + item);
         };
     }
 
@@ -345,9 +346,9 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float tickDelta) {
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovering) {
             if (!icons.extract(graphics, this.info, getContentX(), getContentY())) {
-                super.extractAdditionalContent(graphics, mouseX, mouseY, hovering, tickDelta);
+                super.extractAdditionalContent(graphics, hovering);
             }
             extractAuthor(graphics);
         }
@@ -391,13 +392,13 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        protected void extractEntryContent(GuiGraphicsExtractor graphics, boolean hovered) {
             if (isLoadingOrFailed()) {
                 int centerX = getContentX() + getContentWidth() / 2;
                 int centerY = getContentYMiddle();
                 LoadingEntry.extractFutureErrors(graphics, this.emoteFuture, centerX, centerY, getContentWidth());
             } else {
-                super.extractContent(graphics, mouseX, mouseY, hovered, a);
+                super.extractEntryContent(graphics, hovered);
             }
         }
 
@@ -416,8 +417,8 @@ public final class LibraryFolderEntry extends PagedFolderEntry<GameLibraryItem> 
         }
 
         @Override
-        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            super.extractAdditionalContent(graphics, mouseX, mouseY, hovered, tickDelta);
+        protected void extractAdditionalContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            super.extractAdditionalContent(graphics, hovered);
             icons.extract(graphics, this.info, getContentX(), getContentY());
         }
 

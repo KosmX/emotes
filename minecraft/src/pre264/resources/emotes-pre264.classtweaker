@@ -1,0 +1,4 @@
+classTweaker v1 official
+accessible field net/minecraft/client/gui/components/AbstractSelectionList MENU_LIST_BACKGROUND Lnet/minecraft/resources/Identifier;
+accessible field net/minecraft/client/gui/components/AbstractSelectionList INWORLD_MENU_LIST_BACKGROUND Lnet/minecraft/resources/Identifier;
+accessible method net/minecraft/client/gui/screens/Screen extractPanorama (Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V

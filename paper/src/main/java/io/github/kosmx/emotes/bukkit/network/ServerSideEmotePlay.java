@@ -10,9 +10,6 @@ import io.github.kosmx.emotes.server.network.AbstractServerEmotePlay;
 import io.github.kosmx.emotes.server.network.instance.ConfigNetworkInstance;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import io.papermc.paper.connection.DisconnectionReason;
-import io.papermc.paper.connection.PlayerConfigurationConnection;
-import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import net.minecraft.network.Connection;
@@ -46,29 +43,21 @@ public final class ServerSideEmotePlay extends AbstractServerEmotePlay<BukkitNet
     private final Map<UUID, BukkitNetworkInstance> players = new ConcurrentHashMap<>();
 
     public void onPongMessageReceived(ServerConfigurationPacketListenerImpl impl, int time) {
-        if (time == PaperConfigTask.PING_MAGIC_INT && PaperConfigTask.ON_CONFIG.remove(impl.connection)) {
+        if (time == PaperConfigTask.PING_MAGIC_INT && impl.currentTask == PaperConfigTask.INSTANCE) {
             CommonData.LOGGER.warn("Client doesn't support emotes, ignoring!"); // No disconnect, vanilla clients can connect
             impl.finishCurrentTask(PaperConfigTask.TYPE);
         }
     }
 
     /**
-     * Drop config-phase bookkeeping for a connection that closed (or finished config) so the static/lasting maps don't leak.
+     * Drop config-phase bookkeeping for a connection that closed before joining so the map doesn't leak.
      */
     public void onConnectionClosed(Connection connection) {
-        PaperConfigTask.ON_CONFIG.remove(connection);
         this.configs.remove(connection);
     }
 
-    @Override
-    @SuppressWarnings("UnstableApiUsage")
-    public void onPluginMessageReceived(@NotNull String channel, @NotNull PlayerConnection connection, byte @NotNull [] message) {
-        if (!BukkitWrapper.EMOTE_PACKET.equals(channel)) return;
-        if (!(connection instanceof PlayerConfigurationConnection configuration)) return;
-
-        ServerConfigurationPacketListenerImpl listener = (ServerConfigurationPacketListenerImpl) StreamCodecUtils.PACKET_LISTENER.get(configuration);
-        // Whoever wins ON_CONFIG.remove owns finishing the task; prevents a double finishCurrentTask if a pong races in
-        if (!PaperConfigTask.ON_CONFIG.remove(listener.connection)) return;
+    public void onConfigMessageReceived(ServerConfigurationPacketListenerImpl listener, byte[] message) {
+        if (listener.currentTask != PaperConfigTask.INSTANCE) return;
         ByteBuf byteBuf = Unpooled.wrappedBuffer(message);
         try {
             this.configs.computeIfAbsent(listener.connection, _ -> new ConfigNetworkInstance())
@@ -76,7 +65,7 @@ public final class ServerSideEmotePlay extends AbstractServerEmotePlay<BukkitNet
             listener.finishCurrentTask(PaperConfigTask.TYPE); // And, we're done here
         } catch (Exception e) {
             CommonData.LOGGER.error("Invalid Emotecraft packet!", e);
-            listener.disconnect(Component.literal(CommonData.MOD_ID + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())), DisconnectionReason.INVALID_PAYLOAD);
+            listener.disconnectAsync(Component.literal(CommonData.MOD_ID + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())));
         } finally {
             byteBuf.release();
         }
@@ -170,7 +159,7 @@ public final class ServerSideEmotePlay extends AbstractServerEmotePlay<BukkitNet
     @SuppressWarnings({"UnstableApiUsage", "unchecked"})
     public void onPlayerConnectionInitialConfigure(PlayerConnectionInitialConfigureEvent event) {
         ServerCommonPacketListenerImpl impl = (ServerCommonPacketListenerImpl) StreamCodecUtils.PACKET_LISTENER.get(event.getConnection());
-        ((Queue<ConfigurationTask>) StreamCodecUtils.CONFIGURATION_TASKS.get(impl)).add(new PaperConfigTask(impl));
+        ((Queue<ConfigurationTask>) StreamCodecUtils.CONFIGURATION_TASKS.get(impl)).add(PaperConfigTask.INSTANCE);
     }
 
     /**

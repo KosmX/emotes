@@ -1,8 +1,8 @@
 package io.github.kosmx.emotes;
 
-import com.mojang.blaze3d.Blaze3D;
 import com.zigythebird.playeranim.PlayerAnimLibService;
 import com.zigythebird.playeranimcore.animation.Animation;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.toast.EmotecraftToast;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.main.config.ClientConfig;
@@ -32,11 +32,11 @@ public final class PlatformTools {
     }
 
     public static void openExternalEmotesDir() {
-        Blaze3D.openPath(InstanceService.INSTANCE.getExternalEmoteDir());
+        McVersionCompat.INSTANCE.openPath(InstanceService.INSTANCE.getExternalEmoteDir());
     }
 
     public static void reveal(Path path) {
-        // Blaze3D.openPath would open the file itself, and java.awt.Desktop is out, as the game runs AWT headless
+        // openPath would open the file itself, and java.awt.Desktop is out, as the game runs AWT headless
         Util.nonCriticalIoPool().execute(() -> {
             try {
                 switch (Util.getPlatform()) {
@@ -44,7 +44,7 @@ public final class PlatformTools {
                     // Quoted by hand: explorer splits its switches at commas, and Java quotes only paths with spaces
                     case WINDOWS -> new ProcessBuilder("explorer.exe", "/select,", "\"" + path + "\"").start();
                     default -> {
-                        if (!showItems(path)) Blaze3D.openPath(path.getParent());
+                        if (!showItems(path)) McVersionCompat.INSTANCE.openPath(path.getParent());
                     }
                 }
             } catch (IOException e) {
@@ -82,7 +82,7 @@ public final class PlatformTools {
     }
 
     public static void addToast(Component title, Component message) {
-        EmotecraftToast.add(Minecraft.getInstance().gui.toastManager(), title, message);
+        EmotecraftToast.add(McVersionCompat.INSTANCE.getToastManager(Minecraft.getInstance()), title, message);
     }
 
     public static void addToast(Component message) {

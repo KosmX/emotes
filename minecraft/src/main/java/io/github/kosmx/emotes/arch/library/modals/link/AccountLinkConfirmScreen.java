@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.library.modals.link;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.EmoteLibrary;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
 import net.minecraft.ChatFormatting;
@@ -50,7 +51,7 @@ public class AccountLinkConfirmScreen extends BaseModalScreen {
                 return null;
             }).whenComplete((_, th) -> {
                 if (th != null) AccountNotLinkedScreen.cancelLink(this.link);
-            }).whenCompleteAsync((_, th) -> this.minecraft.gui.setScreen(th != null ? new AccountLinkFailedScreen(this.backgroundScreen) : this.backgroundScreen), this.screenExecutor);
+            }).whenCompleteAsync((_, th) -> McVersionCompat.INSTANCE.setScreen(this.minecraft, th != null ? new AccountLinkFailedScreen(this.backgroundScreen) : this.backgroundScreen), this.screenExecutor);
         }).width(Button.SMALL_WIDTH).build());
     }
 

@@ -1,0 +1,8 @@
+classTweaker v1 official
+accessible field net/minecraft/client/gui/components/AbstractWidget visible Z
+accessible field net/minecraft/client/gui/screens/Screen INWORLD_HEADER_SEPARATOR Lnet/minecraft/resources/Identifier;
+accessible field net/minecraft/client/gui/screens/Screen INWORLD_FOOTER_SEPARATOR Lnet/minecraft/resources/Identifier;
+accessible method net/minecraft/client/gui/screens/Screen extractBackgroundScreen (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/screens/Screen;)V
+accessible method net/minecraft/client/gui/screens/Screen extractPanorama (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/screens/social/EntityPortraitWidget extractRenderState (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;
+accessible field net/minecraft/client/renderer/texture/SkinTextureDownloader textures Ljava/util/Map;

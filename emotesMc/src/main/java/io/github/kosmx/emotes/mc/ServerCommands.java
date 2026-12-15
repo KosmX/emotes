@@ -2,13 +2,13 @@ package io.github.kosmx.emotes.mc;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.api.events.server.ServerEmoteAPI;
+import io.github.kosmx.emotes.mc.services.ICommandCompatService;
 import io.github.kosmx.emotes.mc.services.IPermissionService;
 import io.github.kosmx.emotes.server.network.AbstractServerEmotePlay;
 import io.github.kosmx.emotes.server.serializer.UniversalEmoteSerializer;
@@ -19,6 +19,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.Avatar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -40,10 +41,11 @@ public final class ServerCommands {
 
     @SuppressWarnings("unchecked")
     public static <T> void register(CommandDispatcher<T> dispatcher, boolean isDedicated) {
-        dispatcher.register((LiteralArgumentBuilder<T>) literal("emotes")
+        ICommandCompatService commands = ICommandCompatService.INSTANCE;
+        LiteralArgumentBuilder<CommandSourceStack> root = literal("emotes")
                 .then(literal("play")
-                        .then(argument("emote", StringArgumentType.string())
-                                .suggests(new EmoteArgumentProvider(ServerCommands::getEmotes))
+                        .then(argument("emote", commands.stringArgument())
+                                .suggests(commands.serverEmoteSuggestions(ServerCommands::getEmotes))
                                 .executes(context -> {
                                     UUID player = context.getSource().getPlayerOrException().getUUID();
 
@@ -52,25 +54,25 @@ public final class ServerCommands {
                                         throw new SimpleCommandExceptionType(Component.literal("Can't stop forced emote without admin rights")).create();
                                     }
 
-                                    Animation emote = EmoteArgumentProvider.getEmote(getEmotes(context), context, "emote");
+                                    Animation emote = EmoteArgumentProvider.getEmote(getEmotes(context.getSource()), context, "emote");
                                     ServerEmoteAPI.playEmote(player, emote, false);
                                     return 0;
                                 })
-                                .then(argument("avatar", EntityArgument.entities())
+                                .then(argument("avatar", commands.entitiesArgument())
                                         .requires(IPermissionService.INSTANCE.require(PermissionKeys.PLAY_PLAYER, PermissionLevel.MODERATORS))
                                         .executes(context -> {
                                             ServerEmoteAPI.playEmote(
                                                     ServerCommands.getAvatar(context, "avatar").getUUID(),
-                                                    EmoteArgumentProvider.getEmote(getEmotes(context), context, "emote"),
+                                                    EmoteArgumentProvider.getEmote(getEmotes(context.getSource()), context, "emote"),
                                                     false
                                             );
                                             return 0;
                                         })
-                                        .then(argument("forced", BoolArgumentType.bool())
+                                        .then(argument("forced", commands.boolArgument())
                                                 .executes(context -> {
                                                     ServerEmoteAPI.playEmote(
                                                             ServerCommands.getAvatar(context, "avatar").getUUID(),
-                                                            EmoteArgumentProvider.getEmote(getEmotes(context), context, "emote"),
+                                                            EmoteArgumentProvider.getEmote(getEmotes(context.getSource()), context, "emote"),
                                                             BoolArgumentType.getBool(context, "forced"));
                                                     return 0;
                                                 })
@@ -88,7 +90,7 @@ public final class ServerCommands {
                             }
                             throw new SimpleCommandExceptionType(Component.literal("Can't stop forced emote without admin rights")).create();
                         })
-                        .then(argument("avatar", EntityArgument.entity())
+                        .then(argument("avatar", commands.entityArgument())
                                 .requires(IPermissionService.INSTANCE.require(PermissionKeys.STOP_PLAYER, PermissionLevel.MODERATORS))
                                 .executes(context -> {
                                     ServerEmoteAPI.playEmote(
@@ -99,23 +101,28 @@ public final class ServerCommands {
                                     return 0;
                                 })
                         )
-                )
-                .then(literal("reload")
-                        .requires(ctx -> IPermissionService.INSTANCE.check(ctx, PermissionKeys.RELOAD, PermissionLevel.ADMINS) && isDedicated)
-                        .executes(
-                        _ -> {
-                            Set<UUID> removedIds = UniversalEmoteSerializer.loadEmotes(); // Reload server-side emotes
-                            if (removedIds.isEmpty()) return 0;
-                            AbstractServerEmotePlay.getInstance().updateClientEmotes(removedIds);
-                            return 0;
-                        }
-                ))
+                );
 
-        );
+        if (isDedicated) {
+            root.then(literal("reload")
+                    .requires(IPermissionService.INSTANCE.require(PermissionKeys.RELOAD, PermissionLevel.ADMINS))
+                    .executes(_ -> {
+                        Set<UUID> removedIds = UniversalEmoteSerializer.loadEmotes(); // Reload server-side emotes
+                        if (removedIds.isEmpty()) return 0;
+                        AbstractServerEmotePlay.getInstance().updateClientEmotes(removedIds);
+                        return 0;
+                    })
+            );
+        }
+
+        dispatcher.register((LiteralArgumentBuilder<T>) root);
     }
 
-    private static Map<UUID, Animation> getEmotes(CommandContext<CommandSourceStack> context) {
-        return IPermissionService.INSTANCE.check(context.getSource(), PermissionKeys.SHOW_HIDDEN, PermissionLevel.MODERATORS) ? UniversalEmoteSerializer.getLoadedEmotes() : UniversalEmoteSerializer.SERVER_EMOTES;
+    private static Map<UUID, Animation> getEmotes(@Nullable CommandSourceStack source) {
+        if (source != null && IPermissionService.INSTANCE.check(source, PermissionKeys.SHOW_HIDDEN, PermissionLevel.MODERATORS)) {
+            return UniversalEmoteSerializer.getLoadedEmotes();
+        }
+        return UniversalEmoteSerializer.SERVER_EMOTES;
     }
 
     public static Avatar getAvatar(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {

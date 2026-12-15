@@ -1,10 +1,10 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.zigythebird.playeranim.util.ClientUtil;
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.arch.EmotecraftClientMod;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.dropdown.AppDropdownMenu;
 import io.github.kosmx.emotes.arch.gui.dropdown.DropdownLayer;
 import io.github.kosmx.emotes.arch.gui.widgets.GuideWidget;
@@ -104,13 +104,14 @@ public class FastMenuScreen extends Screen implements FastChooseController {
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
-        linearLayout.addChild(Button.builder(FullMenuScreen.TITLE, button -> this.minecraft.gui.setScreen(new FullMenuScreen(this)))
+        linearLayout.addChild(Button.builder(FullMenuScreen.TITLE, button -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new FullMenuScreen(this)))
                 .width(Button.SMALL_WIDTH)
                 .build()
         );
 
         this.layout.visitWidgets(this::addRenderableWidget);
         this.guide = addRenderableWidget(new GuideWidget(ACTIONS_GUIDE, this.font, Button.SMALL_WIDTH * 2)); // Not in the layout, it is placed right of the wheel once that is arranged
+        this.renderables.add(this.dropdowns);
         repositionElements();
     }
 
@@ -125,12 +126,6 @@ public class FastMenuScreen extends Screen implements FastChooseController {
         if (this.guide != null && this.fastMenu != null) {
             this.guide.centerIn(this.fastMenu.getRight(), this.layout.getHeaderHeight(), this.width, this.layout.getHeaderHeight() + contentHeight);
         }
-    }
-
-    @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
-        this.dropdowns.extractRenderState(graphics, mouseX, mouseY, a);
     }
 
     @Override
@@ -160,7 +155,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
             return true;
         }
         if (supportsKeyboardNavigation()) {
-            OptionalInt intKey = InputConstants.getKey(keyEvent).getNumericKeyValue();
+            OptionalInt intKey = McVersionCompat.INSTANCE.getNumericKeyValue(keyEvent);
             if (intKey.isPresent()) {
                 List<IChooseElement> chooseElements = this.fastMenu.getChooseElements();
                 int digit = intKey.getAsInt() - 1;
@@ -234,7 +229,7 @@ public class FastMenuScreen extends Screen implements FastChooseController {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, this.parent);
     }
 
     @Override
@@ -244,20 +239,20 @@ public class FastMenuScreen extends Screen implements FastChooseController {
 
     @Override
     public boolean isValidClickButton(MouseButtonInfo info) {
-        return info.button() == InputConstants.MOUSE_BUTTON_LEFT || info.button() == InputConstants.MOUSE_BUTTON_RIGHT;
+        return info.button() == McVersionCompat.INSTANCE.getMouseButtonLeft() || info.button() == McVersionCompat.INSTANCE.getMouseButtonRight();
     }
 
     @Override
     public boolean onClick(IChooseElement element, InputWithModifiers event, boolean unused) {
         EmoteHolder emote = element.getEmote();
         if (emote == null) return false;
-        if (event.input() == InputConstants.MOUSE_BUTTON_RIGHT) return openMenu(element, emote);
+        if (event.input() == McVersionCompat.INSTANCE.getMouseButtonRight()) return openMenu(element, emote);
         return play(emote.emote);
     }
 
     private boolean play(Animation emote) {
         boolean played = EmoteHolder.playEmote(ClientUtil.getClientPlayer(), emote);
-        if (played) this.minecraft.gui.setScreen(null);
+        if (played) McVersionCompat.INSTANCE.setScreen(this.minecraft, null);
         return played;
     }
 

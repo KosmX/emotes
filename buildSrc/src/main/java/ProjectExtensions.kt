@@ -26,9 +26,17 @@ val Project.release_minecraft_versions: List<String>
     get() = this["minecraft_release_versions"].split(",")
 
 val Project.curseforge_minecraft_versions: List<String>
-    get() = release_minecraft_versions.stream()
-        .map { asCurseForgeVersion(it) }
-        .toList()
+    get() {
+        val versions = release_minecraft_versions
+        val snapshotLatest = ENV["CURSEFORGE_SNAPSHOT"].toBoolean()
+        return versions.mapIndexed { index, version ->
+            if (snapshotLatest && index == versions.lastIndex) {
+                "${removePreRc(version)}-Snapshot"
+            } else {
+                asCurseForgeVersion(version)
+            }
+        }
+    }
 
 val Project.java_version: JavaVersion
     get() = JavaVersion.toVersion(this["java_version"])

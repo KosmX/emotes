@@ -2,6 +2,7 @@ package io.github.kosmx.emotes.arch.screen.components;
 
 import com.zigythebird.playeranimcore.animation.Animation;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.dropdown.DropdownLayer;
 import io.github.kosmx.emotes.arch.gui.dropdown.MoreButton;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
@@ -17,7 +18,6 @@ import io.github.kosmx.emotes.server.config.Serializer;
 import io.github.kosmx.emotes.server.serializer.EmoteSerializer;
 import io.github.kosmx.emotes.server.serializer.EmoteWriter;
 import io.github.kosmx.emotes.server.services.InstanceService;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -69,6 +69,13 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        this.renderables.add(this.searchEngine);
+        this.renderables.add(this.dropdowns);
+    }
+
+    @Override
     public void added() {
         if (this.watcher == null) {
             this.watcher = EmoteListener.create(InstanceService.INSTANCE.getExternalEmoteDir());
@@ -115,11 +122,11 @@ public abstract class EmoteSubScreen extends PreviewScreen {
             @Override
             public boolean setLastFolder(FolderEntry folder) {
                 if (folder instanceof LibraryFolderEntry libraryFolder && PlatformTools.getConfig().cloudLibraryStatus.get() != LibraryStatus.ENABLED) {
-                    minecraft.gui.setScreen(new AcceptPrivacyScreen(EmoteSubScreen.this, () -> {
+                    McVersionCompat.INSTANCE.setScreen(minecraft, new AcceptPrivacyScreen(EmoteSubScreen.this, () -> {
                         PlatformTools.getConfig().cloudLibraryStatus.set(LibraryStatus.ENABLED);
                         Serializer.INSTANCE.saveConfig();
                         LibraryNotifications.refresh(minecraft); // the library was just enabled
-                        minecraft.gui.setScreen(EmoteSubScreen.this); // Re-show first, then navigate on the now-active screen.
+                        McVersionCompat.INSTANCE.setScreen(minecraft, EmoteSubScreen.this); // Re-show first, then navigate on the now-active screen.
                         setLastFolder(libraryFolder);
                     }));
                     return false;
@@ -246,13 +253,6 @@ public abstract class EmoteSubScreen extends PreviewScreen {
     @Override
     public boolean shouldCloseOnEsc() {
         return this.watcher == null || !this.watcher.isLoading();
-    }
-
-    @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
-        this.searchEngine.extractRenderState(graphics, mouseX, mouseY, a);
-        this.dropdowns.extractRenderState(graphics, mouseX, mouseY, a);
     }
 
     @Override

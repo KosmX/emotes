@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.kosmx.emotes.arch.mixin.fabric264",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "blur.RenderPipelinesFabric264Mixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -2,12 +2,12 @@ package io.github.kosmx.emotes.neoforge;
 
 import io.github.kosmx.emotes.arch.ClientCommands;
 import io.github.kosmx.emotes.arch.EmotecraftClientMod;
-import io.github.kosmx.emotes.arch.gui.blur.ModalBlur;
 import io.github.kosmx.emotes.arch.network.client.ClientNetwork;
 import io.github.kosmx.emotes.arch.online.OnlineEmotes;
 import io.github.kosmx.emotes.arch.online.OnlineNetworkInstance;
 import io.github.kosmx.emotes.arch.screen.EmoteMenu;
 import io.github.kosmx.emotes.common.CommonData;
+import io.github.kosmx.emotes.neoforge.services.INeoPipelineRegistrar;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -90,7 +90,7 @@ public class EmotecraftClientNeoMod extends EmotecraftClientMod {
     }
 
     public void onRegisterRenderPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(ModalBlur.PIPELINE);
+        INeoPipelineRegistrar.INSTANCE.register(event);
     }
 
     @SubscribeEvent

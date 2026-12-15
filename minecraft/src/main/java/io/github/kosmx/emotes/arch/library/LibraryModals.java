@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.library;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.library.modals.BaseModalScreen;
 import io.github.kosmx.emotes.arch.library.modals.DownloadQuotaScreen;
 import io.github.kosmx.emotes.arch.library.modals.link.AccountNotLinkedScreen;
@@ -32,8 +33,9 @@ public final class LibraryModals {
 
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> { // setScreen must run on the render thread; callers may be off it
-            if (!(minecraft.gui.screen() instanceof BaseModalScreen)) { // don't stack a modal over a modal
-                minecraft.gui.setScreen(factory.apply(minecraft.gui.screen()));
+            Screen current = McVersionCompat.INSTANCE.getScreen(minecraft);
+            if (!(current instanceof BaseModalScreen)) { // don't stack a modal over a modal
+                McVersionCompat.INSTANCE.setScreen(minecraft, factory.apply(current));
             }
         });
         return true;

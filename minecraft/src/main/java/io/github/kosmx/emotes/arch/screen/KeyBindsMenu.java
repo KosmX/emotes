@@ -6,6 +6,7 @@ import io.github.kosmx.emotes.arch.screen.components.PreviewScreen;
 import io.github.kosmx.emotes.arch.screen.utils.KeyBindUtils;
 import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.server.config.Serializer;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -16,7 +17,6 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -108,12 +108,12 @@ public class KeyBindsMenu extends PreviewScreen {
 
     private void resetAll() {
         int count = PlatformTools.getConfig().keyBinds.size();
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        McVersionCompat.INSTANCE.setScreen(this.minecraft, new ConfirmScreen(confirmed -> {
             if (confirmed) {
                 PlatformTools.getConfig().keyBinds.clear();
                 reload();
             }
-            this.minecraft.gui.setScreen(this);
+            McVersionCompat.INSTANCE.setScreen(this.minecraft, this);
         }, RESET_ALL_TITLE, RESET_ALL_MSG.copy().append(" (" + count + ")")));
     }
 
@@ -214,21 +214,30 @@ public class KeyBindsMenu extends PreviewScreen {
             this.changeButton.setMessage(KeyBindUtils.getKeyMessage(this.key, selected == this));
         }
 
-        @Override
+        // 26.1-26.3
         public void extractContent(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            extractEntry(graphics, mouseX, mouseY, hovered, a);
+        }
+
+        // 26.4+
+        public void extractContent(@NonNull GuiGraphicsExtractor graphics, boolean hovered) {
+            extractEntry(graphics, 0, 0, hovered, 0.0F);
+        }
+
+        private void extractEntry(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
             if (hovered) {
                 graphics.fill(getContentX() - 1, getContentY() - 1, getContentRight() + 1, getContentBottom() + 1, ARGB.color(128, 66, 66, 66));
             }
 
             int buttonY = getContentYMiddle() - Button.DEFAULT_HEIGHT / 2;
             this.resetButton.setPosition(getContentRight() - this.resetButton.getWidth(), buttonY);
-            this.resetButton.extractRenderState(graphics, mouseX, mouseY, a);
+            McVersionCompat.INSTANCE.extractRenderable(this.resetButton, graphics, mouseX, mouseY, a);
             this.changeButton.setPosition(this.resetButton.getX() - PADDING - this.changeButton.getWidth(), buttonY);
-            this.changeButton.extractRenderState(graphics, mouseX, mouseY, a);
+            McVersionCompat.INSTANCE.extractRenderable(this.changeButton, graphics, mouseX, mouseY, a);
 
             Identifier icon = getIcon();
             if (icon != null) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, icon, getContentX(), getContentYMiddle() - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 256, 256, 256, 256);
+                McVersionCompat.INSTANCE.blitGuiTextured(graphics, icon, getContentX(), getContentYMiddle() - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 256, 256, 256, 256);
             }
 
             int nameX = getContentX() + ICON_SIZE + PADDING; // Always offset, so the names line up

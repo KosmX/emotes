@@ -1,7 +1,7 @@
 package io.github.kosmx.emotes.arch.library.modals;
 
-import com.mojang.blaze3d.Blaze3D;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.animation.Animatable;
 import io.github.kosmx.emotes.arch.gui.animation.HoverFill;
 import io.github.kosmx.emotes.arch.gui.animation.Timeline;
@@ -27,7 +27,6 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -35,7 +34,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Ease;
 import net.minecraft.util.EasingType;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.joml.Matrix3x2fStack;
@@ -73,7 +71,7 @@ public final class ShareScreen extends BaseModalScreen {
     // As OS X 10.9's ShareKit for an item shared by its icon: the window grows out of the icon in 0.66 s as the icon flies in
     private static final float OPENING = 13.2F;
     private static final Tween GROWTH = new Tween(OPENING, EasingType.OUT_CUBIC);
-    private static final Tween FLIGHT = new Tween(OPENING, Mth::smoothstep);
+    private static final Tween FLIGHT = new Tween(OPENING, McVersionCompat.INSTANCE::smoothstep);
     // The paperclip slides in from 600 pt past its spot and shows only in the second half: QuickLook fades it from alpha -1
     private static final float CLIP_ARRIVAL_DISTANCE = CLIP_WIDTH + 600.0F * POINT;
     private static final EasingType SOFT_EASE_OUT = x -> x * (1.25F + x * x * (2.5F + x * (2.25F * x - 5.0F))); // ShareKit's SHKSoftEaseOutFunction
@@ -140,7 +138,7 @@ public final class ShareScreen extends BaseModalScreen {
     }
 
     private void openLink() {
-        Blaze3D.openUri(this.link);
+        McVersionCompat.INSTANCE.openUri(this.link);
         depart();
     }
 
@@ -218,7 +216,7 @@ public final class ShareScreen extends BaseModalScreen {
             int size = this.icon.textureSize();
             pose.pushMatrix();
             zoomFrom(pose, this.icon.bounds(), pictureX(), pictureY(), PICTURE_SIZE, PICTURE_SIZE, 1.0F - FLIGHT.at(elapsed));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, picture, pictureX(), pictureY(), 0.0F, 0.0F, PICTURE_SIZE, PICTURE_SIZE, size, size, size, size, ARGB.white(opacity()));
+            McVersionCompat.INSTANCE.blitGuiTextured(graphics, picture, pictureX(), pictureY(), 0.0F, 0.0F, PICTURE_SIZE, PICTURE_SIZE, size, size, size, size, ARGB.white(opacity()));
             pose.popMatrix();
             extractClip(graphics, CLIP_FRONT, window, elapsed);
         }
@@ -234,7 +232,7 @@ public final class ShareScreen extends BaseModalScreen {
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(CLIP_ARRIVAL_DISTANCE * (1.0F - CLIP_ARRIVAL.at(elapsed)), 0.0F);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, layer, window.right() + CLIP_X, window.top() + CLIP_Y, 0.0F, 0.0F, CLIP_WIDTH, CLIP_HEIGHT,
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, layer, window.right() + CLIP_X, window.top() + CLIP_Y, 0.0F, 0.0F, CLIP_WIDTH, CLIP_HEIGHT,
                 CLIP_WIDTH * CLIP_TEXTURE_SCALE, CLIP_HEIGHT * CLIP_TEXTURE_SCALE, CLIP_WIDTH * CLIP_TEXTURE_SCALE, CLIP_HEIGHT * CLIP_TEXTURE_SCALE, ARGB.white(alpha)
         );
         pose.popMatrix();
@@ -265,12 +263,19 @@ public final class ShareScreen extends BaseModalScreen {
             openLink();
         }
 
-        @Override
         protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-            boolean highlighted = isHoveredOrFocused();
+            extractLinkContents(graphics);
+        }
+
+        protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
+            extractLinkContents(graphics);
+        }
+
+        private void extractLinkContents(GuiGraphicsExtractor graphics) {
+            boolean highlighted = isHovered() || isFocused();
             this.hover.extract(graphics, this, highlighted, this.alpha);
             int left = getX() + LINK_PADDING;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LINK_SPRITES.get(true, highlighted), left, getY() + (getHeight() - LINK_ICON_SIZE) / 2, LINK_ICON_SIZE, LINK_ICON_SIZE, this.alpha);
+            McVersionCompat.INSTANCE.blitGuiTexturedSprite(graphics, LINK_SPRITES.get(true, highlighted), left, getY() + (getHeight() - LINK_ICON_SIZE) / 2, LINK_ICON_SIZE, LINK_ICON_SIZE, ARGB.white(this.alpha));
             left += LINK_ICON_SIZE + LINK_PADDING;
             graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE)
                     .accept(left, getY() + (getHeight() - font.lineHeight) / 2, this.address);

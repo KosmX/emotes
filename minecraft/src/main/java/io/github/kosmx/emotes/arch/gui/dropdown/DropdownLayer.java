@@ -1,13 +1,16 @@
 package io.github.kosmx.emotes.arch.gui.dropdown;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 /** The dropdown menu shown on a screen, which draws it over everything and gives it input first, as {@code ChatScreen} does its command suggestions. */
-public final class DropdownLayer {
+public final class DropdownLayer implements Renderable {
     private @Nullable AppDropdownMenu shown;
 
     void show(AppDropdownMenu menu) {
@@ -22,10 +25,14 @@ public final class DropdownLayer {
         return this.shown != null && this.shown.isExpanded() && this.shown.isMouseOver(mouseX, mouseY);
     }
 
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         if (this.shown == null || this.shown.isClosed()) return;
         graphics.nextStratum();
-        this.shown.extractRenderState(graphics, mouseX, mouseY, a);
+        McVersionCompat.INSTANCE.extractRenderable(this.shown, graphics, mouseX, mouseY, a);
+    }
+
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        extractRenderState(graphics, 0, 0, 0.0F);
     }
 
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

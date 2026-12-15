@@ -1,12 +1,12 @@
 package io.github.kosmx.emotes.arch.gui.dropdown;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.animation.HoverFill;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -42,16 +42,23 @@ final class DropdownMenuItem extends AbstractButton {
         this.onClick.run();
     }
 
-    @Override
     protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        extractItemContents(graphics);
+    }
+
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
+        extractItemContents(graphics);
+    }
+
+    private void extractItemContents(GuiGraphicsExtractor graphics) {
         if (this.selected) {
             graphics.fill(getX(), getY(), getRight(), getBottom(), ARGB.multiplyAlpha(SELECTED_COLOR, this.alpha));
         }
-        this.hover.extract(graphics, this, isHoveredOrFocused(), this.alpha);
+        this.hover.extract(graphics, this, isHovered() || isFocused(), this.alpha);
 
         int left = getX() + PADDING;
         if (this.selected) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CHECKMARK_SPRITE, left, getY() + (getHeight() - CHECKMARK_HEIGHT) / 2, CHECKMARK_WIDTH, CHECKMARK_HEIGHT, this.alpha);
+            McVersionCompat.INSTANCE.blitGuiTexturedSprite(graphics, CHECKMARK_SPRITE, left, getY() + (getHeight() - CHECKMARK_HEIGHT) / 2, CHECKMARK_WIDTH, CHECKMARK_HEIGHT, ARGB.white(this.alpha));
         }
         if (this.checkColumn) {
             left += CHECKMARK_WIDTH + ICON_GAP;

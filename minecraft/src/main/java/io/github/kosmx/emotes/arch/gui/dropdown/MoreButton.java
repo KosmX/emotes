@@ -1,5 +1,6 @@
 package io.github.kosmx.emotes.arch.gui.dropdown;
 
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.animation.HoverFill;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -34,11 +35,15 @@ public final class MoreButton extends AbstractButton {
         this.menu.setExpanded(true);
     }
 
-    @Override
     protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        this.isHovered &= !this.layer.isMouseOver(mouseX, mouseY); // The shown menu covers it there, as it covers the list's rows
+        McVersionCompat compat = McVersionCompat.INSTANCE;
+        this.isHovered &= !this.layer.isMouseOver(compat.getMouseX(graphics, mouseX), compat.getMouseY(graphics, mouseY)); // The shown menu covers it there, as it covers the list's rows
         this.hover.extract(graphics, this, isHovered(), this.alpha);
         extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+    }
+
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
+        extractContents(graphics, 0, 0, 0.0F);
     }
 
     @Override

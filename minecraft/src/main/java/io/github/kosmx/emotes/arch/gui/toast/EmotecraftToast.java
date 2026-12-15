@@ -6,8 +6,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.Toast;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -132,7 +132,7 @@ public class EmotecraftToast implements Toast {
         WidgetOutliner.extractPanel(graphics, 0, 0, this.width, this.height, 1.0F);
 
         // Source and texture size are equal, so the icon maps whole onto the square whatever its resolution.
-        graphics.blit(RenderPipelines.GUI_TEXTURED, this.icon, PADDING, PADDING, 0.0F, 0.0F,
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, this.icon, PADDING, PADDING, 0.0F, 0.0F,
                 this.iconSize, this.iconSize, this.iconSize, this.iconSize, this.iconSize, this.iconSize
         );
 

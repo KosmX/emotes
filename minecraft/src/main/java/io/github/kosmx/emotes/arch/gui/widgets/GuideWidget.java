@@ -60,9 +60,16 @@ public final class GuideWidget extends MultiLineTextWidget {
         return getY() + FocusableTextWidget.DEFAULT_PADDING;
     }
 
-    @Override
     public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        extractGuide(graphics);
+    }
+
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        extractGuide(graphics);
+    }
+
+    private void extractGuide(GuiGraphicsExtractor graphics) {
         WidgetOutliner.extractPanel(graphics, getX(), getY(), getWidth(), getHeight(), this.alpha);
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
+        visitLines(graphics.textRendererForWidget(this, isHovered() ? GuiGraphicsExtractor.HoveredTextEffects.TOOLTIP_ONLY : GuiGraphicsExtractor.HoveredTextEffects.NONE));
     }
 }

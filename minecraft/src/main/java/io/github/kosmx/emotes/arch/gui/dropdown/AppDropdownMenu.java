@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.gui.dropdown;
 
 import com.mojang.blaze3d.platform.Window;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.animation.Animatable;
 import io.github.kosmx.emotes.arch.gui.animation.MotionScheme;
 import io.github.kosmx.emotes.arch.screen.utils.WidgetOutliner;
@@ -19,7 +20,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
@@ -144,7 +144,7 @@ public final class AppDropdownMenu extends AbstractContainerEventHandler impleme
             if (candidate >= margin && candidate + size <= window - margin) return candidate;
         }
         if (size >= window - 2 * margin) return (window - size) / 2;
-        return Mth.clamp(candidates[candidates.length - 1], margin, window - margin - size);
+        return Math.clamp(candidates[candidates.length - 1], margin, window - margin - size);
     }
 
     private static float origin(int start, int end, int anchorStart, int anchorEnd) {
@@ -153,7 +153,6 @@ public final class AppDropdownMenu extends AbstractContainerEventHandler impleme
         return (Math.max(start, anchorStart) + Math.min(end, anchorEnd)) / 2.0F;
     }
 
-    @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         if (graphics.guiWidth() != this.screenWidth || graphics.guiHeight() != this.screenHeight) {
             arrange(graphics.guiWidth(), graphics.guiHeight());
@@ -165,10 +164,14 @@ public final class AppDropdownMenu extends AbstractContainerEventHandler impleme
             extractGroup(graphics, group, alpha);
             for (DropdownMenuItem item : group) {
                 item.setAlpha(alpha);
-                item.extractRenderState(graphics, mouseX, mouseY, a);
+                McVersionCompat.INSTANCE.extractRenderable(item, graphics, mouseX, mouseY, a);
             }
         }
         graphics.pose().popMatrix();
+    }
+
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        extractRenderState(graphics, 0, 0, 0.0F);
     }
 
     private void extractGroup(GuiGraphicsExtractor graphics, List<DropdownMenuItem> group, float alpha) {
@@ -221,7 +224,7 @@ public final class AppDropdownMenu extends AbstractContainerEventHandler impleme
     }
 
     void updateNarration(NarrationElementOutput output) {
-        Screen.NarratableSearchResult narratable = Screen.findNarratableWidget(this.items, null);
+        Screen.NarratableSearchResult narratable = McVersionCompat.INSTANCE.findNarratableWidget(this.items, output);
         if (narratable != null) narratable.entry().updateNarration(output.nest());
     }
 

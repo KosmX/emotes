@@ -1,7 +1,7 @@
 package io.github.kosmx.emotes.arch.gui.widgets;
 
-import com.mojang.blaze3d.Blaze3D;
 import io.github.kosmx.emotes.PlatformTools;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.dropdown.AppDropdownMenu;
 import io.github.kosmx.emotes.arch.library.modals.ShareScreen;
 import net.minecraft.client.Minecraft;
@@ -39,9 +39,9 @@ public final class ItemActions {
 
     public void addLinks(URI link, Supplier<ShareScreen.Icon> icon, @Nullable Path path) {
         Minecraft minecraft = Minecraft.getInstance();
-        this.menu.group(group -> add(group, ShareScreen.SHARE, () -> minecraft.gui.setScreen(new ShareScreen(minecraft.gui.screen(), this.name, this.author, link, icon.get()))));
+        this.menu.group(group -> add(group, ShareScreen.SHARE, () -> McVersionCompat.INSTANCE.setScreen(minecraft, new ShareScreen(McVersionCompat.INSTANCE.getScreen(minecraft), this.name, this.author, link, icon.get()))));
         this.menu.group(group -> {
-            add(group, CommonComponents.GUI_OPEN_IN_BROWSER, () -> Blaze3D.openUri(link));
+            add(group, CommonComponents.GUI_OPEN_IN_BROWSER, () -> McVersionCompat.INSTANCE.openUri(link));
             addReveal(group, path);
         });
     }

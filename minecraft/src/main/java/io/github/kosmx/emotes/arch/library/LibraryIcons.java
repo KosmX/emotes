@@ -7,10 +7,10 @@ import io.github.kosmx.emotes.arch.library.modals.ShareScreen;
 import io.github.kosmx.emotes.common.CommonData;
 import io.github.kosmx.emotes.mc.McUtils;
 import io.github.kosmx.emotes.server.services.InstanceService;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -37,7 +37,7 @@ final class LibraryIcons {
             return false;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, SIZE, SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
+        McVersionCompat.INSTANCE.blitGuiTextured(graphics, texture, x, y, 0.0F, 0.0F, SIZE, SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
         return true;
     }
 
@@ -62,7 +62,7 @@ final class LibraryIcons {
 
     private static void releaseTexture(RemovalNotification<String, CompletableFuture<ClientAsset.Texture>> removal) {
         // A texture still loading is released once registered (both run on the render thread)
-        removal.getValue().thenAccept(registered -> Minecraft.getInstance().getTextureManager().release(registered.texturePath()));
+        removal.getValue().thenAccept(registered -> McVersionCompat.INSTANCE.releaseSkinTexture(registered.texturePath()));
     }
 
     private static CompletableFuture<ClientAsset.Texture> download(String hash, String url) {

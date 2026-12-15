@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.kosmx.emotes.arch.mixin.mc263plus",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "blur.GuiRenderer263PlusMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

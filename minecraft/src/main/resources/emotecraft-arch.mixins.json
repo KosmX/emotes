@@ -11,13 +11,10 @@
     "AvatarAnimManagerMixin",
     "EmoteAvatarMixin",
     "EntityRenderDispatcherMixin",
-    "GuiMixin",
-    "IntegratedServerMixin",
     "KeyEventMixin",
     "LivingEntityRendererMixin",
     "PlayerMixin",
     "SoundEngineMixin",
-    "blur.GuiRendererMixin",
     "blur.GuiRenderStateMixin",
     "chat.ChatListenerMixin"
   ],

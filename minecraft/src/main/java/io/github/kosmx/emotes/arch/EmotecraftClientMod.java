@@ -25,7 +25,7 @@ public class EmotecraftClientMod {
     protected static final KeyMapping.Category KEYBIND_CATEGORY = KeyMapping.Category.register(McUtils.newIdentifier("keybinding")); // key.category.emotecraft.keybinding
 
     public static final KeyMapping OPEN_MENU_KEY = new KeyMapping(
-            "key.emotecraft.fastchoose", InputConstants.KEY_B, KEYBIND_CATEGORY
+            "key.emotecraft.fastchoose", McVersionCompat.INSTANCE.getKeyB(), KEYBIND_CATEGORY
     );
     public static final KeyMapping STOP_EMOTE_KEY = new KeyMapping(
             "key.emotecraft.stop", InputConstants.UNKNOWN.getValue(), KEYBIND_CATEGORY
@@ -51,7 +51,7 @@ public class EmotecraftClientMod {
 
         if (OPEN_MENU_KEY.consumeClick()) {
             if(PlatformTools.getConfig().alwaysOpenEmoteScreen.get() || minecraft.player == minecraft.getCameraEntity()) {
-                minecraft.gui.setScreen(new FastMenuScreen(null));
+                McVersionCompat.INSTANCE.setScreen(minecraft, new FastMenuScreen(null));
             }
         }
 

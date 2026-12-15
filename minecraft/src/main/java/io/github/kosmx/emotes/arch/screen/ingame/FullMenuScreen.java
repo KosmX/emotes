@@ -1,6 +1,7 @@
 package io.github.kosmx.emotes.arch.screen.ingame;
 
 import com.zigythebird.playeranim.util.ClientUtil;
+import io.github.kosmx.emotes.arch.McVersionCompat;
 import io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget;
 import io.github.kosmx.emotes.arch.gui.widgets.GuideWidget;
 import io.github.kosmx.emotes.arch.library.LibraryModals;
@@ -36,11 +37,11 @@ public class FullMenuScreen extends EmoteSubScreen {
     }
 
     @Override
-    protected void init() {
+    protected void addPlayerPreview() {
+        super.addPlayerPreview();
         if (this.guide == null) {
             this.guide = new GuideWidget(ACTIONS_GUIDE, this.font, Button.SMALL_WIDTH * 2);
         }
-        super.init();
         addRenderableWidget(this.guide); // After the list, whose background runs under it; not in the layout, it is placed right of the list
     }
 
@@ -53,7 +54,7 @@ public class FullMenuScreen extends EmoteSubScreen {
         linearLayout.addChild(Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose())
                 .build()
         );
-        linearLayout.addChild(Button.builder(FullMenuScreen.CONFIG, _ -> this.minecraft.gui.setScreen(new EmoteMenu(this)))
+        linearLayout.addChild(Button.builder(FullMenuScreen.CONFIG, _ -> McVersionCompat.INSTANCE.setScreen(this.minecraft, new EmoteMenu(this)))
                 .build()
         );
     }

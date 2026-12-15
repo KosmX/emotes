@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - dev
-      - "26.2"
     paths:
       - "emotesAssets/src/main/resources/assets/emotecraft/lang/**"
       - "crowdin.yml"
